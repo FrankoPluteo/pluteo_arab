@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { captureError } from '@/lib/analytics';
+import { handleChunkLoadError, isChunkLoadError } from '@/lib/chunkReload';
 import { useLanguage } from '@/lib/languageContext';
 import styles from '@/styles/staticpage.module.css';
 
@@ -18,7 +19,10 @@ export default function ErrorPage({
   const { t } = useLanguage();
 
   useEffect(() => {
-    captureError(error, { digest: error.digest, boundary: 'page' });
+    const properties = { digest: error.digest, boundary: 'page' };
+    // A chunk from an older deploy: reported and the page reloaded once (lib/chunkReload.ts).
+    if (isChunkLoadError(error)) handleChunkLoadError(error, properties);
+    else captureError(error, properties);
   }, [error]);
 
   return (

@@ -3,6 +3,7 @@ import { Inter, Montserrat } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import ClientProviders from '@/components/ClientProviders';
+import ChunkErrorReload from '@/components/ChunkErrorReload';
 import { organizationJsonLd } from '@/lib/company';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -69,6 +70,8 @@ export default function RootLayout({
             __html: JSON.stringify(organizationJsonLd()),
           }}
         />
+        {/* Reloads once when a chunk from an older deploy can't be loaded. */}
+        <ChunkErrorReload />
         <ClientProviders>
           <Navbar />
           <main className="min-h-screen">

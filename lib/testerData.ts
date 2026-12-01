@@ -19,6 +19,8 @@ import {
 /** Database side of testers and tester sets. Server only. */
 
 export interface TesterSettingsData {
+  /** Off: everything tester related shows "coming soon" and checkout refuses it. */
+  isLive: boolean;
   bottleImage: string | null;
   recommendedIds: string[];
   disabledIds: string[];
@@ -29,6 +31,7 @@ const SETTINGS_ID = 'default';
 export async function getTesterSettings(): Promise<TesterSettingsData> {
   const row = await prisma.testerSettings.findUnique({ where: { id: SETTINGS_ID } });
   return {
+    isLive: row?.isLive ?? false,
     bottleImage: row?.bottleImage ?? null,
     recommendedIds: row?.recommendedIds ?? [],
     disabledIds: row?.disabledIds ?? [],
@@ -142,6 +145,9 @@ export async function priceExtras(raw: unknown): Promise<PricedExtras> {
 
   const extras = raw as RawExtra[];
   const settings = await getTesterSettings();
+  if (!settings.isLive && extras.length > 0) {
+    return { lines, problems: ['Testers and sets are not available yet.'] };
+  }
 
   const setIds = [...new Set(extras.flatMap((e) => (typeof e?.setId === 'string' ? [e.setId] : [])))];
   const sets = setIds.length ? await prisma.testerSet.findMany({ where: { id: { in: setIds } } }) : [];

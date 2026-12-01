@@ -22,6 +22,8 @@ export const translations = {
       testerLabel: 'Tester 5 ml',
       setMeta: (set: { kind: string; picks: unknown[] }) =>
         set.kind === 'mystery' ? 'Mystery set' : `${set.picks.length} × 5 ml`,
+      comingSoon: 'Coming soon',
+      comingSoonNote: 'Testers and sets are coming soon.',
       // Product page
       tryFirst: 'Want to try it first?',
       sizeLabel: 'Size',
@@ -572,6 +574,8 @@ export const translations = {
       testerLabel: 'Tester 5 ml',
       setMeta: (set: { kind: string; picks: unknown[] }) =>
         set.kind === 'mystery' ? 'Mystery set' : `${set.picks.length} × 5 ml`,
+      comingSoon: 'Uskoro',
+      comingSoonNote: 'Testeri i setovi stižu uskoro.',
       // Product page
       tryFirst: 'Želiš prvo probati?',
       sizeLabel: 'Veličina',

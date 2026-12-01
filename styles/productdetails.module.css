@@ -630,3 +630,16 @@
     text-align: right;
   }
 }
+
+/* Tester not on sale yet: shown, greyed out, not selectable */
+.sizeButtonComingSoon,
+.sizeButtonComingSoon:hover {
+  cursor: default;
+  border-style: dashed;
+  border-color: #DDDDDD;
+}
+
+.sizeButtonComingSoon .sizeName,
+.sizeButtonComingSoon .sizePrice {
+  color: #AAAAAA;
+}

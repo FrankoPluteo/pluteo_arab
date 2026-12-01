@@ -13,9 +13,11 @@ interface TestersContentProps {
   sets: PublicTesterSet[];
   options: TesterOption[];
   bottleImage: string | null;
+  /** Testers not on sale yet (admin live switch). */
+  comingSoon: boolean;
 }
 
-export default function TestersContent({ recommended, sets, options, bottleImage }: TestersContentProps) {
+export default function TestersContent({ recommended, sets, options, bottleImage, comingSoon }: TestersContentProps) {
   const { t } = useLanguage();
 
   return (
@@ -23,6 +25,7 @@ export default function TestersContent({ recommended, sets, options, bottleImage
       <header className={styles.header}>
         <h1 className={styles.title}>{t.testers.pageTitle}</h1>
         <p className={styles.intro}>{t.testers.pageIntro}</p>
+        {comingSoon && <p className={styles.comingSoon}>{t.testers.comingSoonNote}</p>}
       </header>
 
       {recommended.length > 0 && (
@@ -32,7 +35,13 @@ export default function TestersContent({ recommended, sets, options, bottleImage
           </h2>
           <div className={styles.testerGrid}>
             {recommended.map((tester, index) => (
-              <TesterCard key={tester.id} tester={tester} bottleImage={bottleImage} position={index} />
+              <TesterCard
+                key={tester.id}
+                tester={tester}
+                bottleImage={bottleImage}
+                position={index}
+                comingSoon={comingSoon}
+              />
             ))}
           </div>
         </section>
@@ -40,7 +49,7 @@ export default function TestersContent({ recommended, sets, options, bottleImage
 
       {sets.map((set, index) => (
         <section key={set.id} className={styles.section}>
-          <SetCard set={set} options={options} wide position={index} />
+          <SetCard set={set} options={options} wide position={index} comingSoon={comingSoon} />
         </section>
       ))}
 

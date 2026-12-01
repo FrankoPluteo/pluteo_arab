@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getPublicSets, getTesterOptions } from '@/lib/testerData';
+import { getPublicSets, getTesterOptions, getTesterSettings } from '@/lib/testerData';
 import { absoluteUrl, discoverySetsPath } from '@/lib/urls';
 import Footer from '@/components/Footer';
 import SetsContent from './SetsContent';
@@ -19,11 +19,12 @@ export const metadata: Metadata = {
 };
 
 export default async function DiscoverySetsPage() {
-  const [sets, options] = await Promise.all([getPublicSets('discovery'), getTesterOptions()]);
+  const settings = await getTesterSettings();
+  const [sets, options] = await Promise.all([getPublicSets('discovery'), getTesterOptions(settings)]);
 
   return (
     <>
-      <SetsContent sets={sets} options={options} />
+      <SetsContent sets={sets} options={options} comingSoon={!settings.isLive} />
       <Footer />
     </>
   );

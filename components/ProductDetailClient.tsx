@@ -19,7 +19,8 @@ interface ProductDetailClientProps {
   /** Similar perfumes in stock; for a sold-out product these are the alternatives. */
   related?: Product[];
   /** The 5 ml tester, when this perfume offers one (set in /admin/testers). */
-  tester?: { price: number } | null;
+  /** comingSoon: shown greyed out as "coming soon", can't be chosen (admin → Testers, live switch). */
+  tester?: { price: number; comingSoon?: boolean } | null;
 }
 
 // One gallery for every screen: a swipe row on phones, one photo plus thumbnails on wider
@@ -71,8 +72,9 @@ export default function ProductDetailClient({ product, related = [], tester = nu
   const isOutOfStock = product.stock === 0;
 
   // The bottle, or its 5 ml tester. A sold-out bottle opens on the tester, which has no stock.
-  const [option, setOption] = useState<'bottle' | 'tester'>(isOutOfStock && tester ? 'tester' : 'bottle');
-  const testerSelected = option === 'tester' && tester !== null;
+  const testerBuyable = tester !== null && !tester.comingSoon;
+  const [option, setOption] = useState<'bottle' | 'tester'>(isOutOfStock && testerBuyable ? 'tester' : 'bottle');
+  const testerSelected = option === 'tester' && testerBuyable;
   const bottleUnavailable = !testerSelected && isOutOfStock;
 
   const displayDescription =
@@ -112,7 +114,7 @@ export default function ProductDetailClient({ product, related = [], tester = nu
     if (isAdding || justAdded) return;
     setAddError('');
 
-    if (testerSelected) {
+    if (testerSelected && tester) {
       // Testers hold no stock: straight into the cart, the server prices it at checkout.
       addExtra({
         type: 'tester',
@@ -299,13 +301,22 @@ export default function ProductDetailClient({ product, related = [], tester = nu
                 <button
                   type="button"
                   role="radio"
-                  aria-checked={option === 'tester'}
-                  aria-label={`${t.testers.testerOption}, ${tester.price.toFixed(2)} €. ${t.testers.tryFirst}`}
-                  className={`${styles.sizeButton} ${option === 'tester' ? styles.sizeButtonActive : ''}`}
-                  onClick={() => setOption('tester')}
+                  aria-checked={testerSelected}
+                  aria-disabled={tester.comingSoon || undefined}
+                  aria-label={
+                    tester.comingSoon
+                      ? `${t.testers.testerOption}, ${t.testers.comingSoon}`
+                      : `${t.testers.testerOption}, ${tester.price.toFixed(2)} €. ${t.testers.tryFirst}`
+                  }
+                  className={`${styles.sizeButton} ${testerSelected ? styles.sizeButtonActive : ''} ${tester.comingSoon ? styles.sizeButtonComingSoon : ''}`}
+                  onClick={() => {
+                    if (!tester.comingSoon) setOption('tester');
+                  }}
                 >
                   <span className={styles.sizeName}>{t.testers.testerOption}</span>
-                  <span className={styles.sizePrice}>{tester.price.toFixed(2)} €</span>
+                  <span className={styles.sizePrice}>
+                    {tester.comingSoon ? t.testers.comingSoon : `${tester.price.toFixed(2)} €`}
+                  </span>
                 </button>
               </div>
               {testerSelected && <p className={styles.testerNote}>{t.testers.testerNote}</p>}
@@ -313,7 +324,7 @@ export default function ProductDetailClient({ product, related = [], tester = nu
           )}
 
           <div className={styles.priceSection}>
-            {testerSelected ? (
+            {testerSelected && tester ? (
               <span className={styles.finalPrice}>{tester.price.toFixed(2)} &euro;</span>
             ) : (
               <>

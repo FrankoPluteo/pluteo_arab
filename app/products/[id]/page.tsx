@@ -116,7 +116,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const [{ products: catalog }, testerSettings] = await Promise.all([getCatalog(), getTesterSettings()]);
   // The 5 ml tester option. Left out of the JSON-LD on purpose: Google keeps showing the
   // bottle's price, not "from 4.90 €".
-  const tester = isTesterOffered(product.id, testerSettings) ? { price: testerPrice(product) } : null;
+  const tester = isTesterOffered(product.id, testerSettings)
+    ? { price: testerPrice(product), comingSoon: !testerSettings.isLive }
+    : null;
   const related = similarProducts(product, catalog, 4);
 
   const brandName = product.brand?.name || '';

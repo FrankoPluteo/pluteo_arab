@@ -45,7 +45,9 @@ function isIdList(value: unknown): value is string[] {
 export async function PUT(request: Request) {
   try {
     const body = await request.json();
-    const data: { bottleImage?: string | null; recommendedIds?: string[]; disabledIds?: string[] } = {};
+    const data: { isLive?: boolean; bottleImage?: string | null; recommendedIds?: string[]; disabledIds?: string[] } = {};
+
+    if ('isLive' in body) data.isLive = body.isLive === true;
 
     if ('bottleImage' in body) {
       const url = typeof body.bottleImage === 'string' ? body.bottleImage.trim() : '';
@@ -70,7 +72,7 @@ export async function PUT(request: Request) {
     const saved = await saveTesterSettings(data);
     revalidateTesterPages();
     return NextResponse.json({
-      settings: { bottleImage: saved.bottleImage, recommendedIds: saved.recommendedIds, disabledIds: saved.disabledIds },
+      settings: { isLive: saved.isLive, bottleImage: saved.bottleImage, recommendedIds: saved.recommendedIds, disabledIds: saved.disabledIds },
     });
   } catch (error) {
     console.error('Admin testers PUT error:', error);

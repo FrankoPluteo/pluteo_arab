@@ -248,6 +248,8 @@ model EmailCapture {
 // disabledIds offers no tester.
 model TesterSettings {
   id             String   @id @default("default")
+  // Off: testers and sets are shown as "coming soon" and can't be bought (admin switch).
+  isLive         Boolean  @default(false)
   bottleImage    String?  // photo of the empty 5 ml tester bottle, shown on /testeri cards
   recommendedIds String[] // perfumes on /testeri, in order (up to 5)
   disabledIds    String[]

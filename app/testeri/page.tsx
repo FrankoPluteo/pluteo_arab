@@ -32,7 +32,13 @@ export default async function TestersPage() {
 
   return (
     <>
-      <TestersContent recommended={recommended} sets={sets} options={options} bottleImage={settings.bottleImage} />
+      <TestersContent
+        recommended={recommended}
+        sets={sets}
+        options={options}
+        bottleImage={settings.bottleImage}
+        comingSoon={!settings.isLive}
+      />
       <Footer />
     </>
   );

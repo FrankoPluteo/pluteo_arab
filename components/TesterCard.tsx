@@ -16,12 +16,20 @@ interface TesterCardProps {
   bottleImage: string | null;
   position: number;
   sizes?: string;
+  /** Not on sale yet: the button reads "coming soon" and does nothing. */
+  comingSoon?: boolean;
 }
 
 const ADDED_MS = 1200;
 
 /** A perfume's 5 ml tester: the perfume and the tester bottle split along the diagonal. */
-export default function TesterCard({ tester, bottleImage, position, sizes = '(max-width: 900px) 30vw, 18vw' }: TesterCardProps) {
+export default function TesterCard({
+  tester,
+  bottleImage,
+  position,
+  sizes = '(max-width: 900px) 30vw, 18vw',
+  comingSoon = false,
+}: TesterCardProps) {
   const addExtra = useCart((state) => state.addExtra);
   const { t } = useLanguage();
   const [added, setAdded] = useState(false);
@@ -29,7 +37,7 @@ export default function TesterCard({ tester, bottleImage, position, sizes = '(ma
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function handleAdd() {
-    if (added) return;
+    if (added || comingSoon) return;
     addExtra({
       type: 'tester',
       productId: tester.id,
@@ -96,9 +104,10 @@ export default function TesterCard({ tester, bottleImage, position, sizes = '(ma
         type="button"
         className={`${styles.addBtn} ${added ? styles.addBtnAdded : ''}`}
         onClick={handleAdd}
+        disabled={comingSoon}
         aria-live="polite"
       >
-        {added ? t.product.addedToCart : t.product.addToCart}
+        {comingSoon ? t.testers.comingSoon : added ? t.product.addedToCart : t.product.addToCart}
       </button>
     </div>
   );

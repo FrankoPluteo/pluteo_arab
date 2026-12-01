@@ -17,12 +17,14 @@ interface SetCardProps {
   /** Photo beside the text instead of above it (the one set on /testeri). */
   wide?: boolean;
   position: number;
+  /** Not on sale yet: the button reads "coming soon" and does nothing. */
+  comingSoon?: boolean;
 }
 
 const ADDED_MS = 1500;
 
 /** A tester set: photos, description, what is inside, and add to cart (or choose first). */
-export default function SetCard({ set, options, wide = false, position }: SetCardProps) {
+export default function SetCard({ set, options, wide = false, position, comingSoon = false }: SetCardProps) {
   const addExtra = useCart((state) => state.addExtra);
   const { t, language } = useLanguage();
   const [imageIndex, setImageIndex] = useState(0);
@@ -66,7 +68,7 @@ export default function SetCard({ set, options, wide = false, position }: SetCar
   }
 
   function handleButton() {
-    if (added || unavailable) return;
+    if (added || unavailable || comingSoon) return;
     if (isChoice) {
       setPickerOpen(true);
       return;
@@ -131,10 +133,12 @@ export default function SetCard({ set, options, wide = false, position }: SetCar
             type="button"
             className={`${styles.addBtn} ${added ? styles.addBtnAdded : ''}`}
             onClick={handleButton}
-            disabled={unavailable}
+            disabled={unavailable || comingSoon}
             aria-live="polite"
           >
-            {unavailable
+            {comingSoon
+              ? t.testers.comingSoon
+              : unavailable
               ? t.testers.setUnavailable
               : added
                 ? t.product.addedToCart

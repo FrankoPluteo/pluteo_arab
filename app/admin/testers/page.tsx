@@ -35,6 +35,7 @@ interface AdminSet {
 }
 
 interface Settings {
+  isLive: boolean;
   bottleImage: string | null;
   recommendedIds: string[];
   disabledIds: string[];
@@ -119,6 +120,7 @@ export default function AdminTestersPage() {
 
       {settings && (
         <>
+          <LiveSwitch settings={settings} onSave={saveSettings} />
           <BottlePhoto settings={settings} onSave={saveSettings} />
           <Recommended settings={settings} products={products} onSave={saveSettings} />
 
@@ -145,6 +147,39 @@ export default function AdminTestersPage() {
         </>
       )}
     </div>
+  );
+}
+
+// ─── Live switch ─────────────────────────────────────────────────────────────
+
+function LiveSwitch({ settings, onSave }: { settings: Settings; onSave: (p: Partial<Settings>, m: string) => Promise<void> }) {
+  const live = settings.isLive;
+
+  function toggle() {
+    const message = live
+      ? 'Switch testers and sets back to “coming soon”? Customers can no longer buy them.'
+      : 'Put testers and sets on sale? Check first that the Minimax items TESTER-5ML, TESTER-SET and DISCOVERY-SET exist.';
+    if (!window.confirm(message)) return;
+    onSave({ isLive: !live }, live ? 'Testers and sets are “coming soon” again.' : 'Testers and sets are on sale.');
+  }
+
+  return (
+    <section className={s.section}>
+      <h2 className={s.sectionTitle}>On sale</h2>
+      <div className={s.actions} style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <span>
+          <span className={`${s.badge} ${live ? s.badgeOk : s.badgeWarning}`}>{live ? 'LIVE' : 'COMING SOON'}</span>
+          <span className={s.hint} style={{ marginLeft: 12 }}>
+            {live
+              ? 'Customers can buy testers on product pages, on /testeri and the switched-on sets on /setovi.'
+              : 'Product pages show the 5 ml option greyed out as “Uskoro”; /testeri and /setovi show their buttons as “Uskoro”. Checkout refuses testers and sets.'}
+          </span>
+        </span>
+        <button type="button" className={s.submitBtn} onClick={toggle}>
+          {live ? 'Back to coming soon' : 'Go live'}
+        </button>
+      </div>
+    </section>
   );
 }
 

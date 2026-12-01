@@ -12,7 +12,6 @@ import { normalizeGender, productHeading } from '@/lib/productText';
 import { brandPath, shopPath } from '@/lib/urls';
 import ReviewSummary from './ReviewSummary';
 import ProductCard from './ProductCard';
-import BlackFridayDiscountBadge from './BlackFridayDiscountBadge'; // BLACK FRIDAY — remove after campaign
 import styles from '@/styles/productdetails.module.css';
 
 interface ProductDetailClientProps {
@@ -202,8 +201,6 @@ export default function ProductDetailClient({ product, related = [], tester = nu
                       sizes={PRODUCT_IMAGE_SIZES}
                     />
                   </div>
-                  {/* BLACK FRIDAY — remove after campaign */}
-                  <BlackFridayDiscountBadge price={product.price} discountAmount={product.discountAmount} size="detail" />
                 </div>
               ))}
             </div>

@@ -65,7 +65,7 @@ export const translations = {
     },
 
     home: {
-      shop: 'Shop',
+      shop: 'Explore Collection',
       tagline1: 'Scent that endures.',
       tagline2: 'Luxury you feel.',
       tagline3: 'RICH',
@@ -615,7 +615,7 @@ export const translations = {
     },
 
     home: {
-      shop: 'Pogledaj parfeme',
+      shop: 'Otkrijte kolekciju',
       tagline1: 'Miris koji traje.',
       tagline2: 'Luksuz koji se osjeća.',
       tagline3: 'BOGATI',

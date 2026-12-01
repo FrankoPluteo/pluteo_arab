@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { Product, CartItem } from '@/types';
 import { AFFILIATE_DISCOUNT_RATE } from '@/lib/affiliateConfig';
+import { CartExtra, extraLineKey, MAX_EXTRA_QUANTITY, NewCartExtra } from '@/lib/testers';
 
 function generateSessionId(): string {
   return Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -10,6 +11,11 @@ function generateSessionId(): string {
 
 interface CartStore {
   items: CartItem[];
+  /**
+   * Paid 5 ml testers and tester sets. Kept apart from `items`: they hold no stock
+   * (testers are filled from opened bottles), so the reservation code never sees them.
+   */
+  extras: CartExtra[];
   cartSessionId: string;
   promoCode: string | null;
   promoDiscount: number;
@@ -31,12 +37,17 @@ interface CartStore {
   getTotalPrice: () => number;
   getTotalItems: () => number;
   setTester: (product: Product | null) => void;
+  /** Adds one; the same tester, or the same set with the same picks, just counts up. */
+  addExtra: (extra: NewCartExtra) => void;
+  updateExtraQuantity: (lineId: string, quantity: number) => void;
+  removeExtra: (lineId: string) => void;
 }
 
 export const useCart = create<CartStore>()(
   persist(
     (set, get) => ({
       items: [],
+      extras: [],
       cartSessionId: generateSessionId(),
       promoCode: null,
       promoDiscount: 0,
@@ -79,8 +90,36 @@ export const useCart = create<CartStore>()(
         });
       },
 
+      addExtra: (extra) => {
+        const key = extraLineKey(extra);
+        const extras = get().extras;
+        const existing = extras.find((e) => e.lineId === key);
+        if (existing) {
+          set({
+            extras: extras.map((e) =>
+              e.lineId === key ? { ...e, quantity: Math.min(e.quantity + 1, MAX_EXTRA_QUANTITY) } : e
+            ),
+          });
+        } else {
+          set({ extras: [...extras, { ...extra, lineId: key, quantity: 1 } as CartExtra] });
+        }
+      },
+
+      updateExtraQuantity: (lineId, quantity) => {
+        if (quantity <= 0) {
+          get().removeExtra(lineId);
+          return;
+        }
+        const capped = Math.min(quantity, MAX_EXTRA_QUANTITY);
+        set({ extras: get().extras.map((e) => (e.lineId === lineId ? { ...e, quantity: capped } : e)) });
+      },
+
+      removeExtra: (lineId) => {
+        set({ extras: get().extras.filter((e) => e.lineId !== lineId) });
+      },
+
       clearCart: () =>
-        set({ items: [], promoCode: null, promoDiscount: 0, promoFreeShipping: false, promoPercent: null, affiliateCode: null, affiliateName: null, affiliateDiscountRate: 0, selectedTester: null }),
+        set({ items: [], extras: [], promoCode: null, promoDiscount: 0, promoFreeShipping: false, promoPercent: null, affiliateCode: null, affiliateName: null, affiliateDiscountRate: 0, selectedTester: null }),
 
       setTester: (product) => set({ selectedTester: product }),
 
@@ -95,14 +134,16 @@ export const useCart = create<CartStore>()(
       removeAffiliate: () => set({ affiliateCode: null, affiliateName: null, affiliateDiscountRate: 0 }),
 
       getTotalPrice: () => {
-        return get().items.reduce((total, item) => {
+        const bottles = get().items.reduce((total, item) => {
           const price = item.product.price - item.product.discountAmount;
           return total + price * item.quantity;
         }, 0);
+        return bottles + (get().extras ?? []).reduce((total, e) => total + e.price * e.quantity, 0);
       },
 
       getTotalItems: () => {
-        return get().items.reduce((total, item) => total + item.quantity, 0);
+        const bottles = get().items.reduce((total, item) => total + item.quantity, 0);
+        return bottles + (get().extras ?? []).reduce((total, e) => total + e.quantity, 0);
       },
     }),
     {

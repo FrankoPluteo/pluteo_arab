@@ -6,6 +6,7 @@ import { createBoxNowDeliveryRequest } from '@/lib/boxnow';
 import { releaseCartReservations, safelyDecrementStock } from '@/lib/cartReservation';
 import { addBuyerToKupci } from '@/lib/resendContacts';
 import { captureServerEvent } from '@/lib/posthogServer';
+import { parseExtraItems } from '@/lib/testers';
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
 
@@ -249,6 +250,8 @@ export async function POST(request: Request) {
             customerPhone: order.customerPhone,
             items,
             testerItem,
+            // Paid testers and sets. They hold no stock, so the loop above never touches them.
+            extraItems: parseExtraItems(order.extraItems),
             total: order.total,
             subtotal: (order as any).subtotal,
             shippingCost: order.shippingCost,

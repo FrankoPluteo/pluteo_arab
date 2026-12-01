@@ -5,15 +5,29 @@ import { calculateShipping, isFreeShippingEligible, isCountryAllowed, ShippingMe
 import { AFFILIATE_DISCOUNT_RATE } from '@/lib/affiliateConfig';
 import { CHECKOUT_HOLD_MINUTES, ensureCartReservations, parseCartLines } from '@/lib/cartReservation';
 import { codeLookupCandidates, normalizeCode } from '@/lib/promoCode';
+import { extraStripeLineItems, priceExtras } from '@/lib/testerData';
+import { extraLinesTotal } from '@/lib/testers';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { items, tester, customerInfo, promoCode: promoCodeInput, affiliateCode: affiliateCodeInput, cartSessionId, utm, language, analytics } = body;
+    const { tester, customerInfo, promoCode: promoCodeInput, affiliateCode: affiliateCodeInput, cartSessionId, utm, language, analytics } = body;
+    // Bottles. A cart of only testers or sets has none.
+    const items: any[] = Array.isArray(body.items) ? body.items : [];
 
     const shippingMethod: ShippingMethod = customerInfo?.shippingMethod || 'gls';
 
-    if (!items || items.length === 0) {
+    // Paid 5 ml testers and tester sets, priced from the database (lib/testerData.ts).
+    const pricedExtras = await priceExtras(body.extras);
+    if (pricedExtras.problems.length > 0) {
+      return NextResponse.json(
+        { error: pricedExtras.problems.join(' '), code: 'extras_unavailable' },
+        { status: 409 }
+      );
+    }
+    const extraLines = pricedExtras.lines;
+
+    if (items.length === 0 && extraLines.length === 0) {
       return NextResponse.json({ error: 'No items in cart' }, { status: 400 });
     }
 
@@ -89,7 +103,8 @@ export async function POST(request: Request) {
     // A hold that already lapsed is re-reserved silently while the stock is there; only
     // stock that is genuinely gone stops the checkout.
     const checkoutHoldExpiresAt = new Date(Date.now() + CHECKOUT_HOLD_MINUTES * 60 * 1000);
-    if (cartSessionId) {
+    // Testers and sets hold no stock, so a cart without bottles has nothing to reserve.
+    if (cartSessionId && items.length > 0) {
       const lines = parseCartLines(
         items.map((item: { product: { id: string }; quantity: number }) => ({
           productId: item.product.id,
@@ -135,6 +150,7 @@ export async function POST(request: Request) {
         unitPrice: finalPrice,
       };
     });
+    subtotal += extraLinesTotal(extraLines);
 
     // Validate and append tester item (free, no reservation required)
     let testerItem: any = null;
@@ -268,6 +284,7 @@ export async function POST(request: Request) {
           shippingMethod === 'boxnow' ? customerInfo.boxnowLockerAddress : null,
         items: JSON.stringify(validatedItems),
         testerItem: testerItem ? JSON.stringify(testerItem) : undefined,
+        extraItems: extraLines.length > 0 ? JSON.stringify(extraLines) : undefined,
         subtotal,
         shippingCost,
         total,
@@ -295,6 +312,8 @@ export async function POST(request: Request) {
       },
       quantity: item.quantity,
     }));
+
+    lineItems.push(...extraStripeLineItems(extraLines));
 
     if (testerItem) {
       lineItems.push({

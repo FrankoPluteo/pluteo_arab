@@ -3,6 +3,7 @@ import { getBoxNowLockerLocation } from '@/lib/boxnow';
 import { findOrCreateMinimaxCustomer } from './customer';
 import { getMinimaxItemId } from './item';
 import { buildIssuedInvoicePayload, submitIssuedInvoice, InvoiceLineInput, SHIPPING_ITEM_SKU } from './invoice';
+import { parseExtraItems } from '@/lib/testers';
 
 interface OrderItem {
   product: { id: string; name: string };
@@ -94,6 +95,23 @@ export async function fiscalizeOrder(orderId: string): Promise<void> {
         itemId,
         quantity: item.quantity,
         unitPrice: parseFloat((item.unitPrice * scale).toFixed(2)),
+      });
+    }
+
+    // Paid testers and sets: one row each, invoiced as their shared Minimax item
+    // (TESTER-5ML, TESTER-SET, DISCOVERY-SET). order.subtotal includes them, so the same
+    // scale spreads order-level discounts over them too.
+    const itemIdBySku = new Map<string, number>();
+    for (const extra of parseExtraItems(order.extraItems)) {
+      let itemId = itemIdBySku.get(extra.sku);
+      if (itemId === undefined) {
+        itemId = await getMinimaxItemId(extra.sku);
+        itemIdBySku.set(extra.sku, itemId);
+      }
+      lines.push({
+        itemId,
+        quantity: extra.quantity,
+        unitPrice: parseFloat((extra.unitPrice * scale).toFixed(2)),
       });
     }
 

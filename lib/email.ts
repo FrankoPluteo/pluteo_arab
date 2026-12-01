@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import type { ExtraOrderLine } from '@/lib/testers';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -380,6 +381,8 @@ export async function sendOrderConfirmation(orderData: {
   customerPhone?: string | null;
   items: any[];
   testerItem?: any | null;
+  /** Paid testers and sets (Order.extraItems). */
+  extraItems?: ExtraOrderLine[];
   total: number;
   subtotal?: number;
   shippingCost?: number;
@@ -395,6 +398,7 @@ export async function sendOrderConfirmation(orderData: {
   language?: 'en' | 'hr';
 }) {
   const isHr = orderData.language === 'hr';
+  const extraItems = orderData.extraItems ?? [];
 
   const orderDate = orderData.paidAt
     ? new Date(orderData.paidAt).toLocaleDateString('hr-HR', {
@@ -442,6 +446,8 @@ export async function sendOrderConfirmation(orderData: {
     colQty: isHr ? 'Kol.' : 'Qty',
     colPrice: isHr ? 'Cijena' : 'Price',
     freeTester: isHr ? 'BESPLATNI TESTER' : 'FREE TESTER',
+    tester: 'Tester 5 ml',
+    mysteryContents: isHr ? 'Iznenađenje: 5 testera po našem izboru' : 'A surprise: 5 testers of our choosing',
     free: isHr ? 'BESPLATNO' : 'FREE',
     subtotalLabel: isHr ? 'Međuzbroj' : 'Subtotal',
     promoLabel: isHr ? 'Promo' : 'Promo',
@@ -518,6 +524,30 @@ export async function sendOrderConfirmation(orderData: {
                     <div style="font-size:11px;color:#AAAAAA;margin-top:3px;">${item.product.concentration} &nbsp;·&nbsp; ${item.product.size} ml</div>
                   </td>
                   <td style="padding:14px 8px;border-bottom:1px solid #E5E5E5;text-align:center;vertical-align:top;font-size:13px;color:#888888;">&times;${item.quantity}</td>
+                  <td style="padding:14px 0 14px 8px;border-bottom:1px solid #E5E5E5;text-align:right;vertical-align:top;font-size:13px;font-weight:500;color:#111111;">&euro;${lineTotal}</td>
+                </tr>`;
+                  })
+                  .join('')}
+                ${extraItems
+                  .map((line) => {
+                    const lineTotal = (line.unitPrice * line.quantity).toFixed(2);
+                    const title =
+                      line.type === 'tester'
+                        ? `${line.product?.brandName ?? ''} – ${line.product?.name ?? ''}`
+                        : escapeHtml(isHr ? line.set?.nameHr || line.set?.name || line.label : line.set?.name || line.label);
+                    const meta =
+                      line.type === 'tester'
+                        ? txt.tester
+                        : line.set?.kind === 'mystery'
+                          ? txt.mysteryContents
+                          : (line.picks ?? []).map((p) => `${p.brandName} ${p.name}`).join(', ');
+                    return `
+                <tr>
+                  <td style="padding:14px 8px 14px 0;border-bottom:1px solid #E5E5E5;vertical-align:top;">
+                    <div style="font-size:13px;font-weight:500;color:#111111;">${title}</div>
+                    <div style="font-size:11px;color:#AAAAAA;margin-top:3px;line-height:1.6;">${meta}</div>
+                  </td>
+                  <td style="padding:14px 8px;border-bottom:1px solid #E5E5E5;text-align:center;vertical-align:top;font-size:13px;color:#888888;">&times;${line.quantity}</td>
                   <td style="padding:14px 0 14px 8px;border-bottom:1px solid #E5E5E5;text-align:right;vertical-align:top;font-size:13px;font-weight:500;color:#111111;">&euro;${lineTotal}</td>
                 </tr>`;
                   })
@@ -659,6 +689,22 @@ export async function sendOrderConfirmation(orderData: {
       return `${i + 1}. ${item.product.brand.name} – ${item.product.name} | ${item.product.concentration} | ${item.product.size} ml | x${item.quantity} | €${unitPrice} kom`;
     }),
   ];
+
+  let lineNumber = orderData.items.length;
+  for (const line of extraItems) {
+    lineNumber += 1;
+    internalLines.push(
+      `${lineNumber}. ${line.label} | x${line.quantity} | €${line.unitPrice.toFixed(2)} kom`
+    );
+    if (line.type === 'set') {
+      const kindNote = line.set?.kind === 'mystery' ? ' (MYSTERY: kupac ne zna sadržaj)' : '';
+      internalLines.push(
+        line.picks?.length
+          ? `   Sadržaj${kindNote}: ${line.picks.map((p) => `${p.brandName} ${p.name}`).join(', ')}`
+          : `   Sadržaj${kindNote}: nije zadan, odaberi pri pakiranju`
+      );
+    }
+  }
 
   if (orderData.testerItem) {
     internalLines.push(

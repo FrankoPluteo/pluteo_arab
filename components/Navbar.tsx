@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useCart } from '@/lib/store';
 import { useLanguage } from '@/lib/languageContext';
 import NavSearch from './NavSearch';
+import { discoverySetsPath, shopPath, testersPath } from '@/lib/urls';
 import styles from '@/styles/navbar.module.css';
 import logoicon from '../public/Pluteo Logo Icon.svg';
 
@@ -49,9 +50,16 @@ export default function Navbar() {
 
   const isTransparent = isHome && !isScrolledPastHero;
 
-  const navLinks = [
+  // SHOP opens a dropdown: perfumes, 5 ml testers, discovery sets.
+  const shopLinks = [
+    { href: shopPath(), label: t.nav.products },
+    { href: testersPath(), label: t.nav.testers },
+    { href: discoverySetsPath(), label: t.nav.discoverySets },
+  ];
+
+  const navLinks: { href: string; label: string; children?: typeof shopLinks }[] = [
     { href: '/', label: t.nav.home },
-    { href: '/products', label: t.nav.shop },
+    { href: shopPath(), label: t.nav.shop, children: shopLinks },
     { href: '/about', label: t.nav.about },
     { href: '/contact', label: t.nav.contact },
   ];
@@ -61,11 +69,28 @@ export default function Navbar() {
       <nav className={`${styles.navbar} ${isTransparent ? styles.navbarTransparent : styles.navbarSolid}`}>
         {/* Desktop nav links — left */}
         <div className={styles.navLinks}>
-          {navLinks.map((link) => (
-            <Link key={link.href} href={link.href} className={styles.navbarLink}>
-              {link.label}
-            </Link>
-          ))}
+          {navLinks.map((link) =>
+            link.children ? (
+              // Opens on hover and on keyboard focus (:focus-within), see .dropdown
+              <div key={link.href} className={styles.dropdown}>
+                <Link href={link.href} className={`${styles.navbarLink} ${styles.dropdownTrigger}`} aria-haspopup="true">
+                  {link.label}
+                  <span className={styles.dropdownCaret} aria-hidden="true" />
+                </Link>
+                <div className={styles.dropdownMenu}>
+                  {link.children.map((child) => (
+                    <Link key={child.href} href={child.href} className={styles.dropdownLink}>
+                      {child.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <Link key={link.href} href={link.href} className={styles.navbarLink}>
+                {link.label}
+              </Link>
+            )
+          )}
         </div>
 
         {/* Mobile hamburger — left */}
@@ -151,16 +176,32 @@ export default function Navbar() {
             </div>
 
             <nav className={styles.drawerNav}>
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={styles.drawerLink}
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {navLinks.map((link) =>
+                link.children ? (
+                  <div key={link.href} className={styles.drawerGroup}>
+                    <span className={styles.drawerGroupLabel}>{link.label}</span>
+                    {link.children.map((child) => (
+                      <Link
+                        key={child.href}
+                        href={child.href}
+                        className={`${styles.drawerLink} ${styles.drawerSubLink}`}
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        {child.label}
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={styles.drawerLink}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {link.label}
+                  </Link>
+                )
+              )}
             </nav>
 
             <div className={styles.drawerFooter}>

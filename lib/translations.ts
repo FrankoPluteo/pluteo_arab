@@ -5,6 +5,9 @@ export const translations = {
     nav: {
       home: 'Home',
       shop: 'Shop',
+      products: 'Products',
+      testers: 'Testers',
+      discoverySets: 'Discovery sets',
       about: 'About',
       contact: 'Contact',
       cart: 'Cart',
@@ -14,6 +17,37 @@ export const translations = {
       searchViewAll: 'View all results',
       searchNotFound: (term: string) => `We couldn't find "${term}"`,
       searchSuggestions: 'Our bestsellers',
+    },
+    testers: {
+      testerLabel: 'Tester 5 ml',
+      setMeta: (set: { kind: string; picks: unknown[] }) =>
+        set.kind === 'mystery' ? 'Mystery set' : `${set.picks.length} × 5 ml`,
+      // Product page
+      tryFirst: 'Want to try it first?',
+      sizeLabel: 'Size',
+      bottleOption: (size: number) => `${size} ml`,
+      testerOption: '5 ml tester',
+      testerNote: 'A 5 ml tester of this perfume, filled from the original bottle.',
+      // /testeri
+      pageTitle: 'Testers',
+      pageIntro: 'Try a perfume before you commit to the bottle: every scent comes as a 5 ml tester.',
+      recommendedTitle: 'Our picks',
+      allTestersNote: 'Every perfume has its 5 ml tester on its own page.',
+      seeAllPerfumes: 'All perfumes',
+      // Pickers
+      choose: (count: number) => `Choose ${count} perfumes`,
+      chosen: (picked: number, total: number) => `${picked} / ${total} chosen`,
+      pickerSearch: 'Search perfumes',
+      pickerDone: 'Add to cart',
+      pickerClose: 'Close',
+      pickerNoResults: 'No perfume matches.',
+      // Discovery sets
+      setsTitle: 'Discovery sets',
+      setsIntro: 'Five 5 ml testers in one set: the easiest way to find your scent.',
+      inThisSet: 'In this set',
+      mysteryNote: 'Five 5 ml testers chosen by us. What is inside stays a surprise.',
+      noSets: 'Discovery sets are coming soon.',
+      setUnavailable: 'This set is not available right now.',
     },
 
     footer: {
@@ -521,6 +555,9 @@ export const translations = {
     nav: {
       home: 'Početna',
       shop: 'Ponuda',
+      products: 'Proizvodi',
+      testers: 'Testeri',
+      discoverySets: 'Discovery setovi',
       about: 'Pluteo',
       contact: 'Kontakt',
       cart: 'Košarica',
@@ -530,6 +567,37 @@ export const translations = {
       searchViewAll: 'Prikaži sve rezultate',
       searchNotFound: (term: string) => `Nismo pronašli „${term}“`,
       searchSuggestions: 'Naši najprodavaniji',
+    },
+    testers: {
+      testerLabel: 'Tester 5 ml',
+      setMeta: (set: { kind: string; picks: unknown[] }) =>
+        set.kind === 'mystery' ? 'Mystery set' : `${set.picks.length} × 5 ml`,
+      // Product page
+      tryFirst: 'Želiš prvo probati?',
+      sizeLabel: 'Veličina',
+      bottleOption: (size: number) => `${size} ml`,
+      testerOption: 'Tester 5 ml',
+      testerNote: 'Tester od 5 ml ovog parfema, napunjen iz originalne bočice.',
+      // /testeri
+      pageTitle: 'Testeri',
+      pageIntro: 'Isprobaj parfem prije nego što kupiš bočicu: svaki miris dolazi i kao tester od 5 ml.',
+      recommendedTitle: 'Preporučujemo',
+      allTestersNote: 'Svaki parfem ima svoj tester od 5 ml na svojoj stranici.',
+      seeAllPerfumes: 'Svi parfemi',
+      // Pickers
+      choose: (count: number) => `Odaberi ${count} parfema`,
+      chosen: (picked: number, total: number) => `Odabrano ${picked} / ${total}`,
+      pickerSearch: 'Pretraži parfeme',
+      pickerDone: 'Dodaj u košaricu',
+      pickerClose: 'Zatvori',
+      pickerNoResults: 'Nijedan parfem ne odgovara.',
+      // Discovery sets
+      setsTitle: 'Discovery setovi',
+      setsIntro: 'Pet testera od 5 ml u jednom setu: najlakši način da pronađeš svoj miris.',
+      inThisSet: 'U setu',
+      mysteryNote: 'Pet testera od 5 ml koje biramo mi. Sadržaj ostaje iznenađenje.',
+      noSets: 'Discovery setovi stižu uskoro.',
+      setUnavailable: 'Ovaj set trenutno nije dostupan.',
     },
 
     footer: {

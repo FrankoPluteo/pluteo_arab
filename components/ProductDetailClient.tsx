@@ -19,6 +19,8 @@ interface ProductDetailClientProps {
   product: Product;
   /** Similar perfumes in stock; for a sold-out product these are the alternatives. */
   related?: Product[];
+  /** The 5 ml tester, when this perfume offers one (set in /admin/testers). */
+  tester?: { price: number } | null;
 }
 
 // One gallery for every screen: a swipe row on phones, one photo plus thumbnails on wider
@@ -34,7 +36,7 @@ const RELATED_ID = 'slicni-mirisi';
 // whether the first tap worked added the same perfume 5 times, then tapped − 9 times.
 const ADDED_LOCK_MS = 2000;
 
-export default function ProductDetailClient({ product, related = [] }: ProductDetailClientProps) {
+export default function ProductDetailClient({ product, related = [], tester = null }: ProductDetailClientProps) {
   const [selectedImage, setSelectedImage] = useState(0);
   const [isAdding, setIsAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
@@ -53,6 +55,7 @@ export default function ProductDetailClient({ product, related = [] }: ProductDe
   };
 
   const addItem = useCart((state) => state.addItem);
+  const addExtra = useCart((state) => state.addExtra);
   const cartSessionId = useCart((state) => state.cartSessionId);
   const { t, language } = useLanguage();
 
@@ -67,6 +70,11 @@ export default function ProductDetailClient({ product, related = [] }: ProductDe
   const hasImages = images.length > 0;
   const isLowStock = product.stock > 0 && product.stock <= 3;
   const isOutOfStock = product.stock === 0;
+
+  // The bottle, or its 5 ml tester. A sold-out bottle opens on the tester, which has no stock.
+  const [option, setOption] = useState<'bottle' | 'tester'>(isOutOfStock && tester ? 'tester' : 'bottle');
+  const testerSelected = option === 'tester' && tester !== null;
+  const bottleUnavailable = !testerSelected && isOutOfStock;
 
   const displayDescription =
   language === 'hr' && product.descriptionHr
@@ -95,9 +103,37 @@ export default function ProductDetailClient({ product, related = [] }: ProductDe
 
   useEffect(() => () => clearTimeout(addedTimer.current), []);
 
+  function confirmAdded() {
+    setJustAdded(true);
+    clearTimeout(addedTimer.current);
+    addedTimer.current = setTimeout(() => setJustAdded(false), ADDED_LOCK_MS);
+  }
+
   async function handleAddToCart() {
     if (isAdding || justAdded) return;
     setAddError('');
+
+    if (testerSelected) {
+      // Testers hold no stock: straight into the cart, the server prices it at checkout.
+      addExtra({
+        type: 'tester',
+        productId: product.id,
+        name: product.name,
+        brandName: product.brand?.name || '',
+        image: images[0] ?? null,
+        price: tester.price,
+      });
+      track('add_to_cart', {
+        ...productProps(product),
+        price: tester.price,
+        variant: 'tester_5ml',
+        quantity: 1,
+        source: 'product_page',
+      });
+      confirmAdded();
+      return;
+    }
+
     setIsAdding(true);
     try {
       const res = await fetch('/api/cart/reserve', {
@@ -114,9 +150,7 @@ export default function ProductDetailClient({ product, related = [] }: ProductDe
 
       addItem(product);
       track('add_to_cart', { ...productProps(product), quantity: 1, source: 'product_page' });
-      setJustAdded(true);
-      clearTimeout(addedTimer.current);
-      addedTimer.current = setTimeout(() => setJustAdded(false), ADDED_LOCK_MS);
+      confirmAdded();
     } catch {
       // Network dropped or the reply wasn't JSON
       setAddError(t.product.couldNotAddToCart);
@@ -239,15 +273,63 @@ export default function ProductDetailClient({ product, related = [] }: ProductDe
             </p>
           </div>
 
+          {tester && (
+            <div className={styles.sizeOptions}>
+              <div className={styles.sizeOptionsHeader}>
+                <span className={styles.sizeLabel}>{t.testers.sizeLabel}</span>
+                <span className={styles.tryFirst} aria-hidden="true">
+                  {t.testers.tryFirst}
+                  {/* Curves down onto the tester option below */}
+                  <svg className={styles.tryFirstArrow} viewBox="0 0 26 22" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2 3c9 0 15 4 16 15" />
+                    <path d="M13.5 14.5 18 18.5l3.5-4.8" />
+                  </svg>
+                </span>
+              </div>
+              <div className={styles.sizeButtons} role="radiogroup" aria-label={t.testers.sizeLabel}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={option === 'bottle'}
+                  className={`${styles.sizeButton} ${option === 'bottle' ? styles.sizeButtonActive : ''} ${isOutOfStock ? styles.sizeButtonDisabled : ''}`}
+                  onClick={() => setOption('bottle')}
+                >
+                  <span className={styles.sizeName}>{t.testers.bottleOption(product.size)}</span>
+                  <span className={styles.sizePrice}>
+                    {isOutOfStock ? t.product.outOfStock : `${finalPrice.toFixed(2)} €`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={option === 'tester'}
+                  aria-label={`${t.testers.testerOption}, ${tester.price.toFixed(2)} €. ${t.testers.tryFirst}`}
+                  className={`${styles.sizeButton} ${option === 'tester' ? styles.sizeButtonActive : ''}`}
+                  onClick={() => setOption('tester')}
+                >
+                  <span className={styles.sizeName}>{t.testers.testerOption}</span>
+                  <span className={styles.sizePrice}>{tester.price.toFixed(2)} €</span>
+                </button>
+              </div>
+              {testerSelected && <p className={styles.testerNote}>{t.testers.testerNote}</p>}
+            </div>
+          )}
+
           <div className={styles.priceSection}>
-            {hasDiscount && (
-              <span className={styles.originalPrice}>{product.price.toFixed(2)} &euro;</span>
-            )}
-            <span className={styles.finalPrice}>{finalPrice.toFixed(2)} &euro;</span>
-            {hasDiscount && (
-              <span className={styles.discount}>
-                {t.product.save} {product.discountAmount.toFixed(2)} &euro;
-              </span>
+            {testerSelected ? (
+              <span className={styles.finalPrice}>{tester.price.toFixed(2)} &euro;</span>
+            ) : (
+              <>
+                {hasDiscount && (
+                  <span className={styles.originalPrice}>{product.price.toFixed(2)} &euro;</span>
+                )}
+                <span className={styles.finalPrice}>{finalPrice.toFixed(2)} &euro;</span>
+                {hasDiscount && (
+                  <span className={styles.discount}>
+                    {t.product.save} {product.discountAmount.toFixed(2)} &euro;
+                  </span>
+                )}
+              </>
             )}
           </div>
 
@@ -260,7 +342,7 @@ export default function ProductDetailClient({ product, related = [] }: ProductDe
             </button>
           </div>
 
-          {isLowStock && (
+          {isLowStock && !testerSelected && (
             <div className={styles.lowStock}>
               <span className={styles.lowStockIcon}>&#9888;</span>
               <span className={styles.lowStockText}>
@@ -269,7 +351,7 @@ export default function ProductDetailClient({ product, related = [] }: ProductDe
             </div>
           )}
 
-          {isOutOfStock && (
+          {isOutOfStock && !testerSelected && (
             <div className={styles.outOfStockBanner}>
               {t.product.outOfStockBanner}
               {related.length > 0 && (
@@ -290,10 +372,10 @@ export default function ProductDetailClient({ product, related = [] }: ProductDe
           <button
             onClick={handleAddToCart}
             className={`${styles.addToCartButton} ${justAdded ? styles.addToCartAdded : ''}`}
-            disabled={isOutOfStock || isAdding || justAdded}
+            disabled={bottleUnavailable || isAdding || justAdded}
             aria-live="polite"
           >
-            {isOutOfStock
+            {bottleUnavailable
               ? t.product.outOfStock
               : isAdding
                 ? t.product.adding

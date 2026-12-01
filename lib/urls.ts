@@ -23,6 +23,16 @@ export function genderPath(gender: GenderSlug): string {
   return `/products?gender=${gender}`;
 }
 
+/** The 5 ml testers page. */
+export function testersPath(): string {
+  return '/testeri';
+}
+
+/** The discovery sets page. */
+export function discoverySetsPath(): string {
+  return '/setovi';
+}
+
 /** One product's page. */
 export function productPath(product: { id: string }): string {
   return `/products/${product.id}`;

@@ -26,7 +26,7 @@ interface CheckoutFormProps {
 }
 
 export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: CheckoutFormProps) {
-  const { items, cartSessionId, getTotalPrice, clearCart, promoCode, promoDiscount, promoFreeShipping, affiliateCode, affiliateDiscountRate, selectedTester } = useCart();
+  const { items, extras, cartSessionId, getTotalPrice, clearCart, promoCode, promoDiscount, promoFreeShipping, affiliateCode, affiliateDiscountRate, selectedTester } = useCart();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   // Cart lines whose stock is genuinely gone; shown with a link back to the cart
@@ -181,7 +181,7 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
 
     const funnelProps = {
       cart_value: Math.round(total * 100) / 100,
-      item_count: items.reduce((sum, item) => sum + item.quantity, 0),
+      item_count: items.reduce((sum, item) => sum + item.quantity, 0) + extras.reduce((sum, e) => sum + e.quantity, 0),
       promo_code: promoCode ?? null,
       affiliate_code: affiliateCode ?? null,
       shipping_method: shippingMethod,
@@ -197,6 +197,12 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items,
+          // Testers and sets: only ids, picks and quantities count; the server prices them.
+          extras: extras.map((e) =>
+            e.type === 'tester'
+              ? { type: 'tester', productId: e.productId, quantity: e.quantity }
+              : { type: 'set', setId: e.setId, picks: e.picks.map((p) => p.id), quantity: e.quantity }
+          ),
           cartSessionId,
           tester: selectedTester
             ? { product: selectedTester, quantity: 1, isTester: true }

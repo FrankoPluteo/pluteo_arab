@@ -121,6 +121,9 @@ model Order {
 
   items           Json
   testerItem      Json?
+  // Paid 5 ml testers and tester/discovery sets (lib/testers.ts ExtraOrderLine[]). Kept apart
+  // from `items` so the webhook's bottle-stock deduction never sees them.
+  extraItems      Json?
   subtotal        Float
   shippingCost    Float    @default(0)
   total           Float
@@ -237,6 +240,42 @@ model EmailCapture {
   email              String    @unique
   createdAt          DateTime  @default(now())
   welcomeEmailSentAt DateTime?
+}
+
+// 5 ml testers: one settings row (id "default"), edited in /admin/testers.
+// A perfume's tester costs 4.90 € or 5.90 € by the bottle's price (lib/testers.ts).
+// Testers have no stock count: they are filled from opened bottles. A perfume listed in
+// disabledIds offers no tester.
+model TesterSettings {
+  id             String   @id @default("default")
+  bottleImage    String?  // photo of the empty 5 ml tester bottle, shown on /testeri cards
+  recommendedIds String[] // perfumes on /testeri, in order (up to 5)
+  disabledIds    String[]
+  updatedAt      DateTime @updatedAt
+}
+
+// A set of 5 ml testers: on /testeri (e.g. "3 testers of your choice") or on the discovery
+// sets page. kind "fixed": we choose and show the perfumes; "mystery": we choose and keep
+// them hidden; "choice": the customer picks slotCount perfumes.
+model TesterSet {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  page          String   // "testers" | "discovery"
+  kind          String   // "fixed" | "mystery" | "choice"
+  name          String
+  nameHr        String?
+  description   String   @default("") @db.Text
+  descriptionHr String?  @db.Text
+  images        String[]
+  price         Float
+  slotCount     Int      @default(5)
+  productIds    String[] // contents of a fixed or mystery set, in order
+  isActive      Boolean  @default(false)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([page])
 }
 
 model PostPurchaseEmail {

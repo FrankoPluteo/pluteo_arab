@@ -3,6 +3,8 @@ import { stripe, isCheckoutSessionPaid } from '@/lib/stripe';
 import { prisma } from '@/lib/prisma';
 import { calculateShipping, isFreeShippingEligible, ShippingMethod } from '@/lib/shipping';
 import { verifyPayload } from '@/lib/signedToken';
+import { extraStripeLineItems, priceExtras } from '@/lib/testerData';
+import { extraLinesTotal, parseExtraItems } from '@/lib/testers';
 
 // GET /api/cart/recover?order=...&exp=...&sig=...
 //
@@ -74,7 +76,25 @@ export async function GET(request: Request) {
       });
     }
 
-    if (validatedItems.length === 0) return fallback;
+    // Testers and sets, re-priced like the bottles above. One that is no longer offered is
+    // dropped, and the order's stored lines are replaced below, so what is packed always
+    // matches what the new session charges.
+    const previousExtras = parseExtraItems(order.extraItems);
+    const { lines: extraLines } = await priceExtras(
+      previousExtras.map((line) =>
+        line.type === 'tester'
+          ? { type: 'tester', productId: line.product?.id, quantity: line.quantity }
+          : {
+              type: 'set',
+              setId: line.set?.id,
+              quantity: line.quantity,
+              ...(line.set?.kind === 'choice' ? { picks: (line.picks ?? []).map((p) => p.id) } : {}),
+            }
+      )
+    );
+    subtotal += extraLinesTotal(extraLines);
+
+    if (validatedItems.length === 0 && extraLines.length === 0) return fallback;
 
     let validatedTesterItem: any = null;
     if (testerItem?.product?.id) {
@@ -133,6 +153,8 @@ export async function GET(request: Request) {
       },
       quantity: item.quantity,
     }));
+
+    lineItems.push(...extraStripeLineItems(extraLines));
 
     if (validatedTesterItem) {
       lineItems.push({
@@ -197,6 +219,7 @@ export async function GET(request: Request) {
         shippingCost,
         total,
         promoDiscount,
+        ...(previousExtras.length > 0 ? { extraItems: JSON.stringify(extraLines) } : {}),
       },
     });
 

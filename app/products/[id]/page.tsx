@@ -7,6 +7,8 @@ import { getCatalog } from '@/lib/catalog';
 import { ORGANIZATION_ID } from '@/lib/company';
 import { BOXNOW_SHIPPING_COST, FREE_SHIPPING_THRESHOLD, GLS_SHIPPING_COST } from '@/lib/shipping';
 import { absoluteUrl, brandPath, productPath, shopPath } from '@/lib/urls';
+import { getTesterSettings, isTesterOffered } from '@/lib/testerData';
+import { testerPrice } from '@/lib/testers';
 import {
   genderLabelHr,
   productHeading,
@@ -111,7 +113,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     : { _avg: { rating: null }, _count: { rating: 0 } };
 
   // "Similar scents" and, for a sold-out perfume, the alternatives: from the cached catalog.
-  const { products: catalog } = await getCatalog();
+  const [{ products: catalog }, testerSettings] = await Promise.all([getCatalog(), getTesterSettings()]);
+  // The 5 ml tester option. Left out of the JSON-LD on purpose: Google keeps showing the
+  // bottle's price, not "from 4.90 €".
+  const tester = isTesterOffered(product.id, testerSettings) ? { price: testerPrice(product) } : null;
   const related = similarProducts(product, catalog, 4);
 
   const brandName = product.brand?.name || '';
@@ -204,7 +209,11 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <ProductDetailClient product={serializedProduct} related={JSON.parse(JSON.stringify(related))} />
+      <ProductDetailClient
+        product={serializedProduct}
+        related={JSON.parse(JSON.stringify(related))}
+        tester={tester}
+      />
       <Footer />
     </div>
   );

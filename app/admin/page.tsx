@@ -19,6 +19,11 @@ const SECTIONS = [
     description: 'Create a new product listing with images, notes, and pricing.',
   },
   {
+    href: '/admin/testers',
+    title: 'Testers & Sets',
+    description: 'Tester bottle photo, recommended testers, tester and discovery sets, which perfumes offer a tester.',
+  },
+  {
     href: '/admin/brands',
     title: 'Brands',
     description: 'Edit brand logos, descriptions, and website links.',

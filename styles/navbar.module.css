@@ -39,6 +39,7 @@
 
 .navLinks {
   display: flex;
+  align-items: center;
   gap: 40px;
 }
 
@@ -254,3 +255,125 @@
   }
 }
 
+
+/* ── SHOP dropdown (desktop) ───────────────────────────────
+   Opens on hover and when anything inside has keyboard focus. The menu starts right
+   under the trigger (padding-top bridges the gap) so moving the mouse down keeps it open. */
+.dropdown {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.dropdownTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: inherit;
+}
+
+.dropdownCaret {
+  width: 5px;
+  height: 5px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 200ms ease;
+}
+
+.dropdownMenu {
+  position: absolute;
+  top: 100%;
+  left: -18px;
+  padding-top: 14px;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms;
+  z-index: 110;
+}
+
+.dropdownMenu::before {
+  content: '';
+  position: absolute;
+  inset: 14px 0 0 0;
+  background: #ffffff;
+  border: 1px solid #E5E5E5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  z-index: -1;
+}
+
+.dropdown:hover .dropdownMenu,
+.dropdown:focus-within .dropdownMenu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition: opacity 180ms ease, transform 180ms ease, visibility 0s;
+}
+
+.dropdown:hover .dropdownCaret,
+.dropdown:focus-within .dropdownCaret {
+  transform: translateY(1px) rotate(225deg);
+}
+
+.dropdownLink {
+  display: block;
+  padding: 12px 18px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #111111;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.dropdownLink:first-child {
+  margin-top: 6px;
+}
+
+.dropdownLink:last-child {
+  margin-bottom: 6px;
+}
+
+.dropdownLink:hover,
+.dropdownLink:focus-visible {
+  background: #F5F5F5;
+}
+
+/* ── SHOP group (mobile drawer) ─────────────────────────── */
+.drawerGroup {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid #F5F5F5;
+}
+
+.drawerGroupLabel {
+  display: block;
+  padding: 14px 24px 6px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #AAAAAA;
+}
+
+.drawerSubLink {
+  padding-left: 40px;
+  border-bottom: none;
+}
+
+.drawerSubLink:last-child {
+  padding-bottom: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdownMenu,
+  .dropdownCaret {
+    transition: none;
+  }
+}

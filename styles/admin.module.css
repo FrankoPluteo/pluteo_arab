@@ -857,3 +857,65 @@
     margin-left: auto;
   }
 }
+
+/* ── Testers & sets (/admin/testers) ── */
+.setEditor {
+  border: 1px solid #ebe5e3;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.setEditorHeader {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-montserrat), sans-serif;
+  font-size: 14px;
+  color: var(--color-dark);
+  text-align: left;
+  cursor: pointer;
+}
+
+.contentList {
+  list-style: decimal inside;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contentRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  background: #faf8f7;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.contentRowBtns {
+  display: flex;
+  gap: 6px;
+}
+
+.smallBtn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #e0dbd9;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--color-dark);
+}
+
+.smallBtn:hover {
+  border-color: var(--color-dark);
+}

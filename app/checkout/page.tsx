@@ -8,10 +8,11 @@ import CheckoutForm from '@/components/CheckoutForm';
 import styles from '@/styles/checkout.module.css';
 import { calculateShipping, isFreeShippingEligible, ShippingMethod } from '@/lib/shipping';
 import { useLanguage } from '@/lib/languageContext';
+import { setName } from '@/lib/testers';
 
 export default function CheckoutPage() {
-  const { items, getTotalPrice, promoCode, promoDiscount, promoFreeShipping, affiliateCode, affiliateDiscountRate } = useCart();
-  const { t } = useLanguage();
+  const { items, extras, getTotalPrice, promoCode, promoDiscount, promoFreeShipping, affiliateCode, affiliateDiscountRate } = useCart();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const [shippingMethod, setShippingMethod] = useState<ShippingMethod>('boxnow');
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -20,10 +21,10 @@ export default function CheckoutPage() {
   const hydrated = useCartHydrated();
 
   useEffect(() => {
-    if (hydrated && items.length === 0 && !isRedirecting) {
+    if (hydrated && items.length === 0 && extras.length === 0 && !isRedirecting) {
       router.push('/cart');
     }
-  }, [hydrated, items, router, isRedirecting]);
+  }, [hydrated, items, extras, router, isRedirecting]);
 
   if (!hydrated) {
     return <Navbar />;
@@ -37,7 +38,7 @@ export default function CheckoutPage() {
     );
   }
 
-  if (items.length === 0) {
+  if (items.length === 0 && extras.length === 0) {
     return null;
   }
 
@@ -81,6 +82,21 @@ export default function CheckoutPage() {
                   </div>
                 );
               })}
+              {extras.map((extra) => (
+                <div key={extra.lineId} className={styles.summaryItem}>
+                  <div className={styles.itemInfo}>
+                    <p className={styles.itemName}>
+                      {extra.type === 'tester'
+                        ? `${extra.brandName} - ${extra.name}`
+                        : setName(extra, language)}
+                    </p>
+                    <p className={styles.itemMeta}>
+                      {extra.type === 'tester' ? t.testers.testerLabel : t.testers.setMeta(extra)} × {extra.quantity}
+                    </p>
+                  </div>
+                  <p className={styles.itemPrice}>€{(extra.price * extra.quantity).toFixed(2)}</p>
+                </div>
+              ))}
             </div>
 
             <div className={styles.summaryTotals}>

@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
-import { absoluteUrl, brandPath, genderPath, productPath, shopPath } from '@/lib/urls';
+import { absoluteUrl, brandPath, discoverySetsPath, genderPath, productPath, shopPath, testersPath } from '@/lib/urls';
 
 /**
  * lastModified is a real date wherever there is one (a product's updatedAt, or the newest
@@ -8,9 +8,13 @@ import { absoluteUrl, brandPath, genderPath, productPath, shopPath } from '@/lib
  * request, which teaches search engines to ignore it.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = await prisma.product.findMany({
-    select: { id: true, updatedAt: true, brand: { select: { name: true } } },
-  });
+  const [products, liveSets] = await Promise.all([
+    prisma.product.findMany({
+      select: { id: true, updatedAt: true, brand: { select: { name: true } } },
+    }),
+    // The sets page is listed only once it shows a set, so an empty page is never indexed.
+    prisma.testerSet.findMany({ where: { isActive: true, page: 'discovery' }, select: { updatedAt: true } }),
+  ]);
 
   const newest = (dates: Date[]) =>
     dates.length ? new Date(Math.max(...dates.map((d) => d.getTime()))) : undefined;
@@ -21,6 +25,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl(shopPath()), lastModified: catalogUpdated, changeFrequency: 'daily', priority: 0.9 },
     { url: absoluteUrl('/poklon/za-nju'), lastModified: catalogUpdated, changeFrequency: 'weekly', priority: 0.8 },
     { url: absoluteUrl('/poklon/za-njega'), lastModified: catalogUpdated, changeFrequency: 'weekly', priority: 0.8 },
+    { url: absoluteUrl(testersPath()), lastModified: catalogUpdated, changeFrequency: 'weekly', priority: 0.8 },
+    ...(liveSets.length > 0
+      ? [{ url: absoluteUrl(discoverySetsPath()), lastModified: newest(liveSets.map((x) => x.updatedAt)), changeFrequency: 'weekly' as const, priority: 0.8 }]
+      : []),
     { url: absoluteUrl('/find-your-scent'), changeFrequency: 'monthly', priority: 0.7 },
     { url: absoluteUrl('/about'), changeFrequency: 'monthly', priority: 0.6 },
     { url: absoluteUrl('/contact'), changeFrequency: 'monthly', priority: 0.5 },

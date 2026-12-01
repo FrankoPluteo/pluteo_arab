@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { isCheckoutSessionPaid } from '@/lib/stripe';
 import { sendAbandonedCartEmail1, sendAbandonedCartEmail2 } from '@/lib/email';
+import { parseExtraItems } from '@/lib/testers';
 import {
   buildItemNameList,
   buildRecoveryLink,
@@ -67,7 +68,9 @@ async function processOrder(orderId: string, step: Step, dryRun: boolean): Promi
   }
 
   const items = JSON.parse(order.items as string);
-  const itemName = buildItemNameList(items);
+  // Testers and sets are named too, so a cart of only testers still reads "Tester 5 ml – …".
+  const extras = parseExtraItems(order.extraItems).map((line) => ({ product: { name: line.label } }));
+  const itemName = buildItemNameList([...items, ...extras]);
   const firstName = getFirstName(order.customerName);
   const checkoutLink = buildRecoveryLink(order.id);
   const recipient = dryRun

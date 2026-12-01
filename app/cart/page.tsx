@@ -12,6 +12,7 @@ import { useLanguage } from '@/lib/languageContext';
 import { useCartPrefill, codeProblemKey, noticeForProblem, type CodeNotice } from '@/lib/cartPrefill';
 import { productProps, track, trackPromo } from '@/lib/analytics';
 import { normalizeCode } from '@/lib/promoCode';
+import { setName } from '@/lib/testers';
 
 /** 6,00 € in Croatian, €6.00 in English. */
 function formatEuro(amount: number, language: string): string {
@@ -32,6 +33,9 @@ function formatTime(ms: number): string {
 export default function CartPage() {
   const {
     items,
+    extras,
+    updateExtraQuantity,
+    removeExtra,
     cartSessionId,
     updateQuantity,
     removeItem,
@@ -464,7 +468,7 @@ export default function CartPage() {
     );
   }
 
-  if (items.length === 0 && prefill.pending) {
+  if (items.length === 0 && extras.length === 0 && prefill.pending) {
     return (
       <div>
         <Navbar />
@@ -477,7 +481,7 @@ export default function CartPage() {
     );
   }
 
-  if (items.length === 0) {
+  if (items.length === 0 && extras.length === 0) {
     // A code is saved but there is nothing to apply it to: make that the whole page,
     // so the customer sees the code is kept and that the next step is adding a product.
     const savedCode = promoCode || affiliateCode;
@@ -598,6 +602,62 @@ export default function CartPage() {
                 </div>
               );
             })}
+
+            {/* Paid 5 ml testers and tester sets: no stock hold, so no reservation calls */}
+            {extras.map((extra) => (
+              <div key={extra.lineId} className={styles.cartItem}>
+                <div className={styles.itemImage}>
+                  {extra.image && <img src={extra.image} alt={extra.name} />}
+                </div>
+
+                <div className={styles.itemDetails}>
+                  <div>
+                    {extra.type === 'tester' ? (
+                      <>
+                        <p className={styles.itemBrand}>{extra.brandName}</p>
+                        <h3 className={styles.itemName}>{extra.name}</h3>
+                        <p className={styles.itemMeta}>{t.testers.testerLabel}</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className={styles.itemBrand}>{t.testers.setMeta(extra)}</p>
+                        <h3 className={styles.itemName}>{setName(extra, language)}</h3>
+                        {extra.kind !== 'mystery' && extra.picks.length > 0 && (
+                          <p className={styles.itemMeta}>
+                            {extra.picks.map((p) => `${p.brandName} ${p.name}`).join(', ')}
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  <div>
+                    <p className={styles.itemPrice}>€{extra.price.toFixed(2)}</p>
+                  </div>
+                </div>
+
+                <div className={styles.itemControls}>
+                  <button onClick={() => removeExtra(extra.lineId)} className={styles.removeButton}>
+                    {t.cart.remove}
+                  </button>
+
+                  <div className={styles.quantityControl}>
+                    <button
+                      onClick={() => updateExtraQuantity(extra.lineId, extra.quantity - 1)}
+                      className={styles.quantityButton}
+                    >
+                      -
+                    </button>
+                    <span className={styles.quantity}>{extra.quantity}</span>
+                    <button
+                      onClick={() => updateExtraQuantity(extra.lineId, extra.quantity + 1)}
+                      className={styles.quantityButton}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className={styles.orderSummary}>

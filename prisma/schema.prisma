@@ -50,6 +50,8 @@ model Product {
   reservations      CartReservation[]
   minimaxSku        String?           @unique
   inspiration       String?           // original perfume this one is inspired by; null = original scent
+  // Seasons the scent suits best; any combination, empty = not set yet
+  season            Season[]          @default([])
   // Position in every shop list (/products, home rows, gift pages), lowest first. Set in /admin/products/order.
   sortOrder         Int               @default(0)
   cost              ProductCost?
@@ -59,6 +61,13 @@ model Product {
   @@index([brandId])
   @@index([isFeatured])
   @@index([isBestSeller])
+}
+
+enum Season {
+  SPRING
+  SUMMER
+  AUTUMN
+  WINTER
 }
 
 // Supplier purchase price, kept off Product so the many queries that return whole

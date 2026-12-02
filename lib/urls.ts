@@ -4,7 +4,9 @@
  * move to keyword URLs (SEO-AUDIT.md, phase B) only has to change this file (plus redirects).
  */
 
-export const SITE_URL = 'https://www.pluteo.shop';
+import type { SeasonSlug } from '@/lib/seasons';
+
+export const SITE_URL ='https://www.pluteo.shop';
 
 export type GenderSlug = 'male' | 'female';
 
@@ -21,6 +23,11 @@ export function brandPath(brandName: string): string {
 /** Listing of men's or women's perfumes (unisex ones are listed under both). */
 export function genderPath(gender: GenderSlug): string {
   return `/products?gender=${gender}`;
+}
+
+/** Listing of the perfumes that suit one season (see lib/seasons.ts). */
+export function seasonPath(season: SeasonSlug): string {
+  return `/products?season=${season}`;
 }
 
 /** The 5 ml testers page. */

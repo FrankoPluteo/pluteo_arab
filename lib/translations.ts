@@ -8,6 +8,8 @@ export const translations = {
       products: 'Products',
       testers: 'Testers',
       discoverySets: 'Discovery sets',
+      bySeason: 'Search by season',
+      findYourScent: 'Find your scent',
       about: 'About',
       contact: 'Contact',
       cart: 'Cart',
@@ -68,8 +70,6 @@ export const translations = {
 
     home: {
       shop: 'Shop',
-      tagline1: 'Scent that endures.',
-      tagline2: 'Luxury you feel.',
       tagline3: 'RICH',
       mensPerfumes: 'For Him',
       womensPerfumes: 'For Her',
@@ -85,6 +85,13 @@ export const translations = {
       giftForHer: 'for her',
       giftForHim: 'for him',
       giftCta: 'Discover',
+      // Seasonal box in the hero; the line break splits the title over two lines
+      seasonalTitles: {
+        spring: 'Spring\nscents',
+        summer: 'Summer\nscents',
+        autumn: 'Autumn\nscents',
+        winter: 'Winter\nscents',
+      },
       brandsLabel: 'Our Brands',
       brandsPrev: 'Previous brands',
       brandsNext: 'More brands',
@@ -140,6 +147,13 @@ export const translations = {
       alternativesTitle: 'Sold out: similar scents in stock',
     },
 
+    seasons: {
+      spring: 'Spring',
+      summer: 'Summer',
+      autumn: 'Autumn',
+      winter: 'Winter',
+    },
+
     filters: {
       filtersAndSort: 'Filters & Sort',
       clearAll: 'Clear All',
@@ -158,6 +172,7 @@ export const translations = {
       brand: 'Brand',
       allBrands: 'All Brands',
       fragranceProfile: 'Fragrance Profile',
+      season: 'Season',
       minPrice: 'Min Price (€)',
       maxPrice: 'Max Price (€)',
       inStockOnly: 'In Stock Only',
@@ -560,6 +575,8 @@ export const translations = {
       products: 'Proizvodi',
       testers: 'Testeri',
       discoverySets: 'Discovery setovi',
+      bySeason: 'Pretraži po sezoni',
+      findYourScent: 'Pronađite svoj miris',
       about: 'Pluteo',
       contact: 'Kontakt',
       cart: 'Košarica',
@@ -620,8 +637,6 @@ export const translations = {
 
     home: {
       shop: 'Pogledaj parfeme',
-      tagline1: 'Miris koji traje.',
-      tagline2: 'Luksuz koji se osjeća.',
       tagline3: 'BOGATI',
       mensPerfumes: 'Za njega',
       womensPerfumes: 'Za nju',
@@ -637,6 +652,12 @@ export const translations = {
       giftForHer: 'za nju',
       giftForHim: 'za njega',
       giftCta: 'Otkrij',
+      seasonalTitles: {
+        spring: 'Proljetni\nparfemi',
+        summer: 'Ljetni\nparfemi',
+        autumn: 'Jesenski\nparfemi',
+        winter: 'Zimski\nparfemi',
+      },
       brandsLabel: 'Naši brendovi',
       brandsPrev: 'Prethodni brendovi',
       brandsNext: 'Još brendova',
@@ -692,6 +713,13 @@ export const translations = {
       alternativesTitle: 'Rasprodano: slični mirisi na zalihi',
     },
 
+    seasons: {
+      spring: 'Proljeće',
+      summer: 'Ljeto',
+      autumn: 'Jesen',
+      winter: 'Zima',
+    },
+
     filters: {
       filtersAndSort: 'Filteri i Sortiranje',
       clearAll: 'Očisti Sve',
@@ -710,6 +738,7 @@ export const translations = {
       brand: 'Brend',
       allBrands: 'Svi Brendovi',
       fragranceProfile: 'Profil Mirisa',
+      season: 'Sezona',
       minPrice: 'Min. Cijena (€)',
       maxPrice: 'Maks. Cijena (€)',
       inStockOnly: 'Samo Na Zalihama',

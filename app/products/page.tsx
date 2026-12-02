@@ -5,6 +5,7 @@ import { searchProducts } from '@/lib/search';
 import { absoluteUrl, brandPath, genderPath, listingPagePath, shopPath } from '@/lib/urls';
 import { shortConcentration } from '@/lib/productText';
 import { matchesListingFilters } from '@/lib/listingFilter';
+import { SEASON_HEADINGS, isSeasonSlug } from '@/lib/seasons';
 import ProductsContent from './ProductsContent';
 
 export async function generateMetadata({ searchParams }: ProductsPageProps): Promise<Metadata> {
@@ -27,6 +28,10 @@ export async function generateMetadata({ searchParams }: ProductsPageProps): Pro
   } else if (params.gender === 'female' && !params.brand) {
     title = 'Ženski arapski parfemi - cijene i kupnja online';
     description = 'Ženski i unisex arapski parfemi s cijenama: Lattafa, Armaf, French Avenue, Ahmed Al Maghribi i Riiffs. Naručite online uz dostavu diljem Hrvatske.';
+  } else if (isSeasonSlug(params.season) && !params.brand && !params.gender) {
+    // Not its own canonical page (the canonical above drops the season), but a clear tab title
+    title = `${SEASON_HEADINGS[params.season]} - cijene i kupnja online`;
+    description = `${SEASON_HEADINGS[params.season]} u ponudi s cijenama. Naručite online uz GLS dostavu ili BOX NOW paketomat.`;
   } else if (params.search) {
     title = `Rezultati pretrage: "${params.search}"`;
     description = `Rezultati pretrage arapskih parfema za "${params.search}". Pronađite savršeni miris uz brzu dostavu diljem Hrvatske.`;
@@ -86,6 +91,7 @@ interface ProductsPageProps {
     sortBy?: string;
     search?: string;
     onSale?: string;
+    season?: string;
   }>;
 }
 

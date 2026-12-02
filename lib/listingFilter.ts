@@ -9,6 +9,7 @@ export interface ListingFilterParams {
   onSale?: string;
   minPrice?: string;
   maxPrice?: string;
+  season?: string;
 }
 
 interface FilterableProduct {
@@ -20,6 +21,8 @@ interface FilterableProduct {
   price: number;
   discountAmount: number;
   brand: { name: string };
+  // Optional: catalog cache entries written before the column existed don't have it
+  season?: string[] | null;
 }
 
 /**
@@ -44,6 +47,8 @@ export function matchesListingFilters(p: FilterableProduct, params: ListingFilte
     const profiles = [...p.fragranceProfiles, ...(p.fragranceProfilesHr ?? [])].map((x) => x.trim().toLowerCase());
     if (!profiles.includes(wanted)) return false;
   }
+  // ?season=summer matches products whose season list contains SUMMER
+  if (params.season && !(p.season ?? []).includes(params.season.trim().toUpperCase())) return false;
   if (params.inStock === 'true' && p.stock <= 0) return false;
   if (params.onSale === 'true' && p.discountAmount <= 0) return false;
   // Price filters use the price after the product's own discount

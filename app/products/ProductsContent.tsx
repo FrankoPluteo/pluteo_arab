@@ -12,6 +12,7 @@ import Footer from '@/components/Footer';
 import { useLanguage } from '@/lib/languageContext';
 import { brandList, trackSearch } from '@/lib/analytics';
 import { brandPath, genderPath, shopPath } from '@/lib/urls';
+import { SEASON_HEADINGS, isSeasonSlug } from '@/lib/seasons';
 import styles from '@/styles/products.module.css';
 import logoIcon from '@/public/Pluteo Logo Icon.svg';
 
@@ -58,9 +59,12 @@ export default function ProductsContent({
 
   const brandFilter = searchParams.brand;
   const genderFilter = searchParams.gender;
+  const seasonFilter = isSeasonSlug(searchParams.season) ? searchParams.season : undefined;
 
   let pageHeading: string;
-  if (brandFilter && !genderFilter) {
+  if (seasonFilter && !brandFilter && !genderFilter) {
+    pageHeading = SEASON_HEADINGS[seasonFilter];
+  } else if (brandFilter && !genderFilter) {
     pageHeading = `${brandFilter} parfemi`;
   } else if (genderFilter === 'male' && !brandFilter) {
     pageHeading = 'Muški arapski parfemi';
@@ -77,7 +81,9 @@ export default function ProductsContent({
       ? brandList(brandFilter)
       : genderFilter
         ? `gender-${genderFilter}`
-        : 'catalog';
+        : seasonFilter
+          ? `season-${seasonFilter}`
+          : 'catalog';
 
   return (
     <div className={styles.productsContainer}>

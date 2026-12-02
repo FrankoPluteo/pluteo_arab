@@ -8,6 +8,8 @@ import ProductCard from '@/components/ProductCard';
 import Footer from '@/components/Footer';
 import BrandLogoTrack, { TrackBrand } from '@/components/BrandLogoTrack';
 import { useLanguage } from '@/lib/languageContext';
+import { HOME_SEASONAL } from '@/lib/seasons';
+import { seasonPath } from '@/lib/urls';
 import styles from '@/styles/home.module.css';
 import logolong from '../public/Pluteo Logo Long.svg';
 import wallpaperhome from '../public/homewallpapertest.webp';
@@ -73,13 +75,11 @@ export default function HomeContent({ featuredProducts, bestSellers, logoBrands 
               />
             </h1>
             <div className={styles.heroRule} />
-            <p className={styles.heroTagline}>{t.home.tagline1}</p>
-            <p className={styles.heroTagline2}>{t.home.tagline2}</p>
             <Link href="/products" className={styles.heroCta}>{t.home.shop}</Link>
           </div>
         </div>
 
-        {/* Gift panel — right half on desktop, below the image on mobile */}
+        {/* Gift panel — top of the right half on desktop, left half below the image on mobile */}
         <nav className={styles.giftPanel} aria-label={t.home.giftLabel}>
           {[
             { href: '/poklon/za-nju', label: t.home.giftForHer },
@@ -93,7 +93,6 @@ export default function HomeContent({ featuredProducts, bestSellers, logoBrands 
               </span>
               <span className={styles.giftMore} aria-hidden="true">
                 {t.home.giftCta}
-                <span className={styles.giftArrow} />
               </span>
             </Link>
           ))}
@@ -103,6 +102,28 @@ export default function HomeContent({ featuredProducts, bestSellers, logoBrands 
             <Image src={giftBow} alt="" className={styles.giftRibbonImage} priority />
           </div>
         </nav>
+
+        {/* Seasonal box — under the gift panel on desktop, beside it on mobile. The season
+            and its photo are set in lib/seasons.ts (HOME_SEASONAL). */}
+        <Link
+          href={seasonPath(HOME_SEASONAL.season)}
+          className={`${styles.seasonal} ${HOME_SEASONAL.image ? styles.seasonalPhoto : ''}`}
+        >
+          {HOME_SEASONAL.image && (
+            <Image
+              fill
+              src={HOME_SEASONAL.image}
+              alt=""
+              sizes="50vw"
+              loading="eager"
+              className={styles.seasonalImage}
+            />
+          )}
+          <span className={styles.seasonalTitle}>{t.home.seasonalTitles[HOME_SEASONAL.season]}</span>
+          <span className={styles.giftMore} aria-hidden="true">
+            {t.home.giftCta}
+          </span>
+        </Link>
       </section>
 
       {/* ── Category strip ───────────────────────────────── */}

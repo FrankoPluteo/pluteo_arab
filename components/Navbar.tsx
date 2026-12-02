@@ -7,7 +7,8 @@ import { usePathname } from 'next/navigation';
 import { useCart } from '@/lib/store';
 import { useLanguage } from '@/lib/languageContext';
 import NavSearch from './NavSearch';
-import { discoverySetsPath, shopPath, testersPath } from '@/lib/urls';
+import { discoverySetsPath, seasonPath, shopPath, testersPath } from '@/lib/urls';
+import { SEASON_SLUGS } from '@/lib/seasons';
 import styles from '@/styles/navbar.module.css';
 import logoicon from '../public/Pluteo Logo Icon.svg';
 
@@ -50,16 +51,20 @@ export default function Navbar() {
 
   const isTransparent = isHome && !isScrolledPastHero;
 
-  // SHOP opens a dropdown: perfumes, 5 ml testers, discovery sets.
+  // SHOP opens a dropdown: perfumes, 5 ml testers, discovery sets, and a "search by
+  // season" submenu listing the four seasons.
   const shopLinks = [
     { href: shopPath(), label: t.nav.products },
     { href: testersPath(), label: t.nav.testers },
     { href: discoverySetsPath(), label: t.nav.discoverySets },
   ];
 
-  const navLinks: { href: string; label: string; children?: typeof shopLinks }[] = [
+  const seasonLinks = SEASON_SLUGS.map((season) => ({ href: seasonPath(season), label: t.seasons[season] }));
+
+  const navLinks: { href: string; label: string; children?: typeof shopLinks; seasons?: typeof seasonLinks }[] = [
     { href: '/', label: t.nav.home },
-    { href: shopPath(), label: t.nav.shop, children: shopLinks },
+    { href: shopPath(), label: t.nav.shop, children: shopLinks, seasons: seasonLinks },
+    { href: '/find-your-scent', label: t.nav.findYourScent },
     { href: '/about', label: t.nav.about },
     { href: '/contact', label: t.nav.contact },
   ];
@@ -83,6 +88,22 @@ export default function Navbar() {
                       {child.label}
                     </Link>
                   ))}
+                  {link.seasons && (
+                    // Flyout to the right; opens on hover and keyboard focus like the menu itself
+                    <div className={styles.dropdownSub}>
+                      <button type="button" className={`${styles.dropdownLink} ${styles.dropdownSubTrigger}`} aria-haspopup="true">
+                        {t.nav.bySeason}
+                        <span className={styles.dropdownSubCaret} aria-hidden="true" />
+                      </button>
+                      <div className={styles.dropdownSubMenu}>
+                        {link.seasons.map((season) => (
+                          <Link key={season.href} href={season.href} className={styles.dropdownLink}>
+                            {season.label}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
@@ -190,6 +211,21 @@ export default function Navbar() {
                         {child.label}
                       </Link>
                     ))}
+                    {link.seasons && (
+                      <div className={styles.drawerSeasons}>
+                        <span className={styles.drawerSeasonsLabel}>{t.nav.bySeason}</span>
+                        {link.seasons.map((season) => (
+                          <Link
+                            key={season.href}
+                            href={season.href}
+                            className={`${styles.drawerLink} ${styles.drawerSubLink} ${styles.drawerSeasonLink}`}
+                            onClick={() => setMenuOpen(false)}
+                          >
+                            {season.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <Link

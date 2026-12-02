@@ -237,6 +237,39 @@
   border-color: #111111;
 }
 
+/* Five links (with "Pronađite svoj miris") must stay clear of the centred logo on
+   narrower desktops: tighten the spacing step by step, and below 1120px, where they
+   can't fit, use the hamburger drawer phones use. */
+@media (max-width: 1400px) {
+  .navLinks {
+    gap: 24px;
+  }
+
+  .navLinks .navbarLink {
+    letter-spacing: 1px;
+  }
+}
+
+@media (max-width: 1240px) {
+  .navbar {
+    padding: 20px 32px;
+  }
+
+  .navLinks {
+    gap: 20px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .navLinks {
+    display: none;
+  }
+
+  .hamburger {
+    display: flex;
+  }
+}
+
 @media (max-width: 768px) {
   .navbar {
     padding: 16px 24px;
@@ -345,6 +378,68 @@
   background: #F5F5F5;
 }
 
+/* "Search by season" flyout inside the SHOP dropdown. A button (not a link) so keyboard
+   focus can land on it and open the submenu through :focus-within. */
+.dropdownSub {
+  position: relative;
+  margin-bottom: 6px;
+}
+
+/* Not the menu's first item: no top margin from .dropdownLink:first-child */
+.dropdownSub .dropdownSubTrigger {
+  margin-top: 0;
+}
+
+.dropdownSubTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  background: none;
+  border: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dropdownSubCaret {
+  width: 5px;
+  height: 5px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.dropdownSubMenu {
+  position: absolute;
+  top: -6px;
+  left: 100%;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #E5E5E5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-4px);
+  transition: opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms;
+}
+
+.dropdownSub:hover .dropdownSubMenu,
+.dropdownSub:focus-within .dropdownSubMenu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+  transition: opacity 180ms ease, transform 180ms ease, visibility 0s;
+}
+
+.dropdownSub:hover .dropdownSubTrigger,
+.dropdownSub:focus-within .dropdownSubTrigger {
+  background: #F5F5F5;
+}
+
 /* ── SHOP group (mobile drawer) ─────────────────────────── */
 .drawerGroup {
   display: flex;
@@ -371,8 +466,29 @@
   padding-bottom: 18px;
 }
 
+/* Seasons sit one level deeper under SHOP */
+.drawerSeasons {
+  display: flex;
+  flex-direction: column;
+}
+
+.drawerSeasonsLabel {
+  display: block;
+  padding: 10px 24px 4px 40px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #AAAAAA;
+}
+
+.drawerSeasonLink {
+  padding-left: 56px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dropdownMenu,
+  .dropdownSubMenu,
   .dropdownCaret {
     transition: none;
   }

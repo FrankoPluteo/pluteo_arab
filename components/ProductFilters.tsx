@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import { useLanguage } from '@/lib/languageContext';
 import { shopPath } from '@/lib/urls';
+import { SEASON_SLUGS } from '@/lib/seasons';
 import styles from '@/styles/filters.module.css';
 
 interface FilterOptions {
@@ -28,6 +29,7 @@ export default function ProductFilters({ options }: ProductFiltersProps) {
     brand: searchParams.get('brand') || '',
     concentration: searchParams.get('concentration') || '',
     fragranceProfile: searchParams.get('fragranceProfile') || '',
+    season: searchParams.get('season') || '',
     minPrice: searchParams.get('minPrice') || '',
     maxPrice: searchParams.get('maxPrice') || '',
     inStock: searchParams.get('inStock') || '',
@@ -138,6 +140,20 @@ export default function ProductFilters({ options }: ProductFiltersProps) {
                 <option value="">{t.filters.all}</option>
                 {options.fragranceProfiles.map((profile) => (
                   <option key={profile} value={profile}>{profile}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className={styles.filterGroup}>
+              <label>{t.filters.season}</label>
+              <select
+                name="season"
+                value={filters.season}
+                onChange={(e) => handleChange('season', e.target.value)}
+              >
+                <option value="">{t.filters.all}</option>
+                {SEASON_SLUGS.map((season) => (
+                  <option key={season} value={season}>{t.seasons[season]}</option>
                 ))}
               </select>
             </div>

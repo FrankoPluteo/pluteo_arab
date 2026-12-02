@@ -1,5 +1,5 @@
 import { unstable_cache } from 'next/cache';
-import { prisma, withReviewAggregates } from '@/lib/prisma';
+import { prisma, withDbRetry, withReviewAggregates } from '@/lib/prisma';
 import { SHOP_ORDER } from '@/lib/productOrder';
 
 /**
@@ -14,25 +14,46 @@ import { SHOP_ORDER } from '@/lib/productOrder';
 export const CATALOG_REVALIDATE_SECONDS = 60;
 
 const readCatalog = unstable_cache(
-  async () => {
-    const [products, brands] = await Promise.all([
-      // Already in shop order, so /products shows it as is when no other sort is picked.
-      prisma.product.findMany({ include: { brand: true }, orderBy: SHOP_ORDER }),
-      prisma.brand.findMany({ select: { name: true }, orderBy: { name: 'asc' } }),
-    ]);
-    return {
-      products: await withReviewAggregates(products),
-      brandNames: brands.map((brand) => brand.name),
-    };
-  },
+  () =>
+    withDbRetry(async () => {
+      const [products, brands] = await Promise.all([
+        // Already in shop order, so /products shows it as is when no other sort is picked.
+        prisma.product.findMany({ include: { brand: true }, orderBy: SHOP_ORDER }),
+        prisma.brand.findMany({ select: { name: true }, orderBy: { name: 'asc' } }),
+      ]);
+      return {
+        products: await withReviewAggregates(products),
+        brandNames: brands.map((brand) => brand.name),
+      };
+    }, 'catalog'),
   ['catalog-v4'],
   { revalidate: CATALOG_REVALIDATE_SECONDS, tags: ['catalog'] }
 );
 
 export type CatalogProduct = Awaited<ReturnType<typeof readCatalog>>['products'][number];
 
+/**
+ * The last catalog this server instance read successfully. When a stale entry fails to
+ * revalidate in the background, Next already keeps serving the stale entry; this covers
+ * the cases where there is no entry to fall back on (the 'catalog' tag was just expired
+ * by an admin reorder, or the entry was evicted), so a database outage there shows the
+ * last good catalog instead of an error page.
+ */
+let lastGoodCatalog: Awaited<ReturnType<typeof readCatalog>> | undefined;
+
+async function readCatalogOrLastGood() {
+  try {
+    lastGoodCatalog = await readCatalog();
+    return lastGoodCatalog;
+  } catch (error) {
+    if (!lastGoodCatalog) throw error;
+    console.error('Catalog read failed, serving the last good copy:', error);
+    return lastGoodCatalog;
+  }
+}
+
 export async function getCatalog() {
-  const catalog = await readCatalog();
+  const catalog = await readCatalogOrLastGood();
   // The cache stores JSON, so dates come back as strings.
   return {
     ...catalog,

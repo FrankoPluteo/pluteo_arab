@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, withDbRetry } from '@/lib/prisma';
 import {
   RESERVATION_MINUTES,
   cleanupExpiredReservations,
@@ -28,10 +28,14 @@ export async function GET(request: Request) {
     // Only live holds: an expired row the cleanup hasn't removed yet would otherwise
     // make the cart count down from the past and empty itself.
     const now = new Date();
-    const earliest = await prisma.cartReservation.findFirst({
-      where: { cartSessionId, expiresAt: { gt: now } },
-      orderBy: { expiresAt: 'asc' },
-    });
+    const earliest = await withDbRetry(
+      () =>
+        prisma.cartReservation.findFirst({
+          where: { cartSessionId, expiresAt: { gt: now } },
+          orderBy: { expiresAt: 'asc' },
+        }),
+      'cart-reserve'
+    );
 
     return NextResponse.json({
       expiresAt: earliest ? earliest.expiresAt.getTime() : null,
@@ -62,7 +66,7 @@ export async function POST(request: Request) {
     cleanupExpiredReservations().catch(console.error);
 
     if (delta > 0) {
-      const result = await prisma.$transaction(async (tx) => {
+      const result = await withDbRetry(() => prisma.$transaction(async (tx) => {
         // Single atomic UPDATE with the stock guard in the WHERE clause — equivalent to
         // UPDATE ... SET stock = stock - delta WHERE stock >= delta. The DB acquires a
         // row-level lock and re-checks the predicate under it, so no two concurrent
@@ -102,14 +106,14 @@ export async function POST(request: Request) {
         }
 
         return { expiresAt: expiresAt.getTime() };
-      });
+      }), 'cart-reserve');
 
       return NextResponse.json({ success: true, expiresAt: result.expiresAt });
     } else {
       // Release stock
       const releaseQty = Math.abs(delta);
 
-      await prisma.$transaction(async (tx) => {
+      await withDbRetry(() => prisma.$transaction(async (tx) => {
         const existing = await tx.cartReservation.findUnique({
           where: { cartSessionId_productId: { cartSessionId, productId } },
         });
@@ -132,7 +136,7 @@ export async function POST(request: Request) {
             data: { quantity: newQty },
           });
         }
-      });
+      }), 'cart-reserve');
 
       return NextResponse.json({ success: true });
     }
@@ -164,7 +168,10 @@ export async function PUT(request: Request) {
     cleanupExpiredReservations().catch(console.error);
 
     const holdUntil = new Date(Date.now() + RESERVATION_MINUTES * 60 * 1000);
-    const unavailable = await ensureCartReservations(cartSessionId, lines, holdUntil);
+    const unavailable = await withDbRetry(
+      () => ensureCartReservations(cartSessionId, lines, holdUntil),
+      'cart-reserve'
+    );
 
     return NextResponse.json({ unavailable });
   } catch (error) {
@@ -185,7 +192,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Missing cartSessionId' }, { status: 400 });
     }
 
-    await releaseCartReservations(cartSessionId);
+    await withDbRetry(() => releaseCartReservations(cartSessionId), 'cart-reserve');
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

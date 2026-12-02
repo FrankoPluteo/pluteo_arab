@@ -27,6 +27,8 @@ export interface Product {
   baseNotesHr?: string[];
   /** The original perfume this one is inspired by; null for an original scent. */
   inspiration?: string | null;
+  /** Seasons the scent suits best: SPRING, SUMMER, AUTUMN, WINTER (see lib/seasons.ts). */
+  season?: string[];
   reviewCount?: number;
   averageRating?: number;
   createdAt: Date;

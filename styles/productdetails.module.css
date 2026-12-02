@@ -439,6 +439,18 @@
   font-weight: 400;
 }
 
+/* A value that opens its listing, e.g. a season */
+.infoLink {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: #CCCCCC;
+  text-underline-offset: 3px;
+}
+
+.infoLink:hover {
+  text-decoration-color: currentColor;
+}
+
 @media (max-width: 1024px) {
   .productLayout {
     grid-template-columns: 1fr;

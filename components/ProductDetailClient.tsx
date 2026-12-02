@@ -9,7 +9,8 @@ import { useLanguage } from '@/lib/languageContext';
 import { productProps, track } from '@/lib/analytics';
 import { SHOW_REVIEWS } from '@/lib/reviews';
 import { normalizeGender, productHeading } from '@/lib/productText';
-import { brandPath, shopPath } from '@/lib/urls';
+import { SEASON_SLUGS } from '@/lib/seasons';
+import { brandPath, seasonPath, shopPath } from '@/lib/urls';
 import ReviewSummary from './ReviewSummary';
 import ProductCard from './ProductCard';
 import styles from '@/styles/productdetails.module.css';
@@ -165,6 +166,8 @@ export default function ProductDetailClient({ product, related = [], tester = nu
   const gender = normalizeGender(product.gender);
   const genderText =
     gender === 'male' ? t.product.genderMale : gender === 'female' ? t.product.genderFemale : t.product.genderUnisex;
+  // Spring to winter order, whatever order they were saved in.
+  const seasons = SEASON_SLUGS.filter((slug) => product.season?.includes(slug.toUpperCase()));
 
   return (
     <div className={styles.productContainer}>
@@ -433,6 +436,21 @@ export default function ProductDetailClient({ product, related = [], tester = nu
               <span className={styles.infoLabel}>{t.product.gender}</span>
               <span className={styles.infoValue}>{genderText}</span>
             </div>
+            {seasons.length > 0 && (
+              <div className={styles.infoItem}>
+                <span className={styles.infoLabel}>{t.product.season}</span>
+                <span className={styles.infoValue}>
+                  {seasons.map((slug, index) => (
+                    <span key={slug}>
+                      {index > 0 && ', '}
+                      <Link href={seasonPath(slug)} className={styles.infoLink}>
+                        {t.seasons[slug]}
+                      </Link>
+                    </span>
+                  ))}
+                </span>
+              </div>
+            )}
           </div>
 
           {SHOW_REVIEWS && (

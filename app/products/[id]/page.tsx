@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
+import type { Season } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { SHOW_REVIEWS } from '@/lib/reviews';
 import { getCatalog } from '@/lib/catalog';
@@ -9,6 +10,8 @@ import { BOXNOW_SHIPPING_COST, FREE_SHIPPING_THRESHOLD, GLS_SHIPPING_COST } from
 import { absoluteUrl, brandPath, productPath, shopPath } from '@/lib/urls';
 import { getTesterSettings, isTesterOffered } from '@/lib/testerData';
 import { testerPrice } from '@/lib/testers';
+import { SEASON_SLUGS } from '@/lib/seasons';
+import { translations } from '@/lib/translations';
 import {
   genderLabelHr,
   productHeading,
@@ -125,6 +128,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const heading = productHeading(product);
   const finalPrice = product.price - product.discountAmount;
   const productUrl = absoluteUrl(productPath(product));
+  const seasonNamesHr = SEASON_SLUGS.filter((slug) => product.season.includes(slug.toUpperCase() as Season)).map(
+    (slug) => translations.hr.seasons[slug]
+  );
 
   // A single perfume over the threshold already ships free to a BOX NOW locker.
   const boxNowRate = finalPrice >= FREE_SHIPPING_THRESHOLD ? 0 : BOXNOW_SHIPPING_COST;
@@ -175,6 +181,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         : []),
       ...(product.baseNotesHr?.length
         ? [{ '@type': 'PropertyValue', name: 'Bazne note', value: product.baseNotesHr.join(', ') }]
+        : []),
+      ...(seasonNamesHr.length
+        ? [{ '@type': 'PropertyValue', name: 'Sezona', value: seasonNamesHr.join(', ') }]
         : []),
     ],
   };

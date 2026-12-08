@@ -7,6 +7,7 @@ import { useLanguage } from '@/lib/languageContext';
 import { getAttribution } from '@/lib/attribution';
 import { getAnalyticsContext, track } from '@/lib/analytics';
 import styles from '@/styles/checkout.module.css';
+import { RETURNS_PATH, WITHDRAWAL_PATH } from '@/lib/returnPolicy';
 import { calculateShipping, isFreeShippingEligible, ShippingMethod } from '@/lib/shipping';
 
 interface SelectedLocker {
@@ -481,6 +482,14 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
           🤝 Affiliate code <strong>{affiliateCode}</strong> applied
         </p>
       )}
+
+      {/* Pre-contract information on withdrawal and where the withdrawal function is (ZZP) */}
+      <p className={styles.withdrawalNotice}>
+        {t.checkout.withdrawalNotice}{' '}
+        <Link href={RETURNS_PATH} target="_blank">{t.checkout.returnsLink}</Link>
+        {' · '}
+        <Link href={WITHDRAWAL_PATH} target="_blank">{t.checkout.withdrawalLink}</Link>
+      </p>
 
       <button type="submit" className={styles.submitButton} disabled={loading}>
         {loading ? t.checkout.processing : t.checkout.pay(total)}

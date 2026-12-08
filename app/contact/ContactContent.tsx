@@ -7,6 +7,8 @@ import styles from '@/styles/staticpage.module.css';
 import logoIcon from '@/public/Pluteo Logo Icon.svg';
 import Link from 'next/link';
 import { useLanguage } from '@/lib/languageContext';
+import { COMPANY, companyAddressLine, telHref } from '@/lib/company';
+import { RETURNS_PATH, WITHDRAWAL_PATH } from '@/lib/returnPolicy';
 
 export default function ContactContent() {
   const { t } = useLanguage();
@@ -64,14 +66,34 @@ export default function ContactContent() {
             <div className={styles.contactDetails}>
               <div className={styles.contactItem}>
                 <h3>{t.contact.email}</h3>
-                <a href="mailto:pluteoinfo@gmail.com">pluteoinfo@gmail.com</a>
+                <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>
               </div>
+
+              {COMPANY.phone && (
+                <div className={styles.contactItem}>
+                  <h3>{t.footer.phone}</h3>
+                  <a href={telHref(COMPANY.phone)}>{COMPANY.phone}</a>
+                </div>
+              )}
 
               <div className={styles.contactItem}>
                 <h3>{t.contact.shipping}</h3>
                 <p>{t.contact.shipsWithin}</p>
                 <p>{t.contact.deliveryTime}</p>
                 <p><Link href="/legal">{t.contact.viewShippingPolicy}</Link></p>
+              </div>
+
+              <div className={styles.contactItem}>
+                <h3>{t.footer.returns}</h3>
+                <p><Link href={RETURNS_PATH}>{t.legal.returnsPolicyLink}</Link></p>
+                <p><Link href={WITHDRAWAL_PATH}>{t.footer.withdrawal}</Link></p>
+              </div>
+
+              <div className={styles.contactItem}>
+                <h3>{t.legal.companyTitle}</h3>
+                <p>{COMPANY.legalName}</p>
+                {companyAddressLine() && <p>{companyAddressLine()}</p>}
+                {COMPANY.oib && <p>OIB: {COMPANY.oib}</p>}
               </div>
 
             </div>

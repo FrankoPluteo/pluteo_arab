@@ -1,5 +1,11 @@
 import { Resend } from 'resend';
 import type { ExtraOrderLine } from '@/lib/testers';
+import { COMPANY, companyAddressLine } from '@/lib/company';
+import { RETURNS_PATH, WITHDRAWAL_DAYS, WITHDRAWAL_PATH } from '@/lib/returnPolicy';
+import { absoluteUrl } from '@/lib/urls';
+
+/** Company name and registered address for email footers (lib/company.ts). */
+const COMPANY_LINE = `${COMPANY.legalName} &nbsp;&middot;&nbsp; ${companyAddressLine() ?? ''}`;
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -50,7 +56,7 @@ function abandonedCartEmailShell(opts: {
                 height="15"
                 style="display:block;margin:0 auto 12px auto;opacity:0.25;"
               />
-              <p style="margin:0 0 10px 0;font-size:9px;color:#BBBBBB;letter-spacing:0.5px;">Vonta Grupa d.o.o &nbsp;&middot;&nbsp; Dre&#382;nik 6, 10257 Zagreb</p>
+              <p style="margin:0 0 10px 0;font-size:9px;color:#BBBBBB;letter-spacing:0.5px;">${COMPANY_LINE}</p>
               ${opts.footerExtraHtml ?? ''}
             </td>
           </tr>
@@ -306,7 +312,7 @@ export function buildLoyaltyEmail(vars: LoyaltyEmailVars): { subject: string; ht
                 height="17"
                 style="display:block;margin:0 auto 12px auto;opacity:0.25;"
               />
-              <p style="margin:0 0 4px 0;font-size:10px;color:#AAAAAA;letter-spacing:0.5px;">Vonta Grupa d.o.o &nbsp;&middot;&nbsp; Dre&#382;nik 6, 10257 Zagreb &nbsp;&middot;&nbsp; OIB: 87510848203</p>
+              <p style="margin:0 0 4px 0;font-size:10px;color:#AAAAAA;letter-spacing:0.5px;">${COMPANY_LINE} &nbsp;&middot;&nbsp; OIB: 87510848203</p>
               <p style="margin:0 0 12px 0;font-size:10px;color:#AAAAAA;letter-spacing:0.5px;">IBAN: HR5524020061101312303</p>
               <p style="margin:0 0 12px 0;font-size:10px;color:#AAAAAA;">&copy; ${year} Pluteo &nbsp;&middot;&nbsp; <a href="https://pluteo.shop" style="color:#AAAAAA;text-decoration:none;">pluteo.shop</a></p>
               <p style="margin:0;font-size:10px;color:#AAAAAA;">Ne želiš više primati ponude i novosti? <a href="${escapeHtml(vars.unsubscribeLink)}" style="color:#AAAAAA;text-decoration:underline;">Odjavi se ovdje</a>.</p>
@@ -464,7 +470,15 @@ export async function sendOrderConfirmation(orderData: {
       ? 'Cijenimo vaše povjerenje i jedva čekamo podijeliti naše mirise s vama. Ako imate pitanja, slobodno nas kontaktirajte na'
       : 'We appreciate your trust and look forward to sharing our fragrances with you. If you have any questions, feel free to reach out at',
     cta: isHr ? 'Nastavi kupovinu' : 'Continue Shopping',
+    withdrawalTitle: isHr ? 'Pravo na raskid ugovora' : 'Right of withdrawal',
+    withdrawalBody: isHr
+      ? `Ugovor možete raskinuti u roku od ${WITHDRAWAL_DAYS} dana od primitka robe, bez navođenja razloga. Izravne troškove povrata snosite sami, osim ako je roba oštećena, neispravna ili kriva. Parfeme zapečaćene folijom koji su otpečaćeni nije moguće vratiti.`
+      : `You may withdraw within ${WITHDRAWAL_DAYS} days of receiving the goods, without giving a reason. You bear the direct cost of the return unless the goods are damaged, faulty or wrong. Perfumes sealed in foil cannot be returned once unsealed.`,
+    withdrawalLink: isHr ? 'Raskid ugovora' : 'Withdraw from contract',
+    returnsLink: isHr ? 'Uvjeti povrata i obrazac za raskid' : 'Return policy and withdrawal form',
   };
+  const withdrawalUrl = `${absoluteUrl(WITHDRAWAL_PATH)}?narudzba=${encodeURIComponent(orderData.orderNumber)}`;
+  const returnsUrl = absoluteUrl(RETURNS_PATH);
 
   const customerHtml = `
 <!DOCTYPE html>
@@ -635,6 +649,17 @@ export async function sendOrderConfirmation(orderData: {
                 </tr>
               </table>
 
+              <!-- Right of withdrawal (ZZP): the policy and the online withdrawal function -->
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:32px;">
+                <tr>
+                  <td style="padding:0;">
+                    <p style="margin:0 0 6px 0;font-size:10px;font-weight:400;color:#111111;letter-spacing:2px;text-transform:uppercase;">${txt.withdrawalTitle}</p>
+                    <p style="margin:0 0 8px 0;font-size:12px;color:#888888;line-height:1.8;font-weight:300;">${txt.withdrawalBody}</p>
+                    <p style="margin:0;font-size:12px;line-height:1.8;"><a href="${withdrawalUrl}" style="color:#111111;">${txt.withdrawalLink}</a> &nbsp;&middot;&nbsp; <a href="${returnsUrl}" style="color:#111111;">${txt.returnsLink}</a></p>
+                  </td>
+                </tr>
+              </table>
+
               <!-- CTA Button -->
               <table width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
@@ -657,7 +682,7 @@ export async function sendOrderConfirmation(orderData: {
                 height="17"
                 style="display:block;margin:0 auto 12px auto;opacity:0.25;"
               />
-              <p style="margin:0 0 4px 0;font-size:10px;color:#AAAAAA;letter-spacing:0.5px;">Vonta Grupa d.o.o &nbsp;&middot;&nbsp; Dre&#382;nik 6, 10257 Zagreb &nbsp;&middot;&nbsp; OIB: 87510848203</p>
+              <p style="margin:0 0 4px 0;font-size:10px;color:#AAAAAA;letter-spacing:0.5px;">${COMPANY_LINE} &nbsp;&middot;&nbsp; OIB: 87510848203</p>
               <p style="margin:0 0 12px 0;font-size:10px;color:#AAAAAA;letter-spacing:0.5px;">IBAN: HR5524020061101312303</p>
               <p style="margin:0;font-size:10px;color:#AAAAAA;">&copy; 2026 Pluteo &nbsp;&middot;&nbsp; <a href="https://pluteo.shop" style="color:#AAAAAA;text-decoration:none;">pluteo.shop</a></p>
             </td>
@@ -869,7 +894,7 @@ export async function sendFirst50Newsletter(to: string) {
                 height="17"
                 style="display:block;margin:0 auto 12px auto;opacity:0.35;"
               />
-              <p style="margin:0 0 4px 0;font-size:10px;color:#c0afab;letter-spacing:0.5px;">Vonta Grupa d.o.o &nbsp;&middot;&nbsp; Dre&#382;nik 6, 10257 Zagreb &nbsp;&middot;&nbsp; OIB: 87510848203</p>
+              <p style="margin:0 0 4px 0;font-size:10px;color:#c0afab;letter-spacing:0.5px;">${COMPANY_LINE} &nbsp;&middot;&nbsp; OIB: 87510848203</p>
               <p style="margin:0 0 12px 0;font-size:10px;color:#c0afab;letter-spacing:0.5px;">IBAN: HR5524020061101312303</p>
               <p style="margin:0;font-size:10px;color:#cbbfbc;">&copy; 2026 Pluteo &nbsp;&middot;&nbsp; <a href="https://pluteo.shop" style="color:#cbbfbc;text-decoration:none;">pluteo.shop</a></p>
             </td>

@@ -13,20 +13,35 @@ export const COMPANY = {
   /** Registered company name, already shown on /legal before this change. */
   legalName: 'Vonta Grupa d.o.o.',
   email: 'pluteoinfo@gmail.com',
-  // TODO(owner): registered address (street, postcode, city), if it may be shown publicly.
-  address: null as null | { street: string; postalCode: string; city: string },
-  // TODO(owner): OIB.
-  oib: null as string | null,
-  // TODO(owner): MBS and registry court (trgovački sud).
+  /** Registered office (sjedište). Returns sent by post or courier go here. */
+  address: {
+    street: 'Drežnik 6',
+    postalCode: '10257',
+    city: 'Drežnik Brezovički',
+    country: 'Hrvatska',
+  } as null | { street: string; postalCode: string; city: string; country: string },
+  oib: '87510848203' as string | null,
+  // TODO(owner): MBS and registry court (trgovački sud), if they should be shown.
   registry: null as string | null,
-  // TODO(owner): customer service phone, if it may be shown publicly.
-  phone: null as string | null,
+  /** Customer service phone, as written for people; telHref() gives the dialable form. */
+  phone: '+385 95 581 8048' as string | null,
   /** The shop's own profiles: linked in the footer and listed as sameAs in the JSON-LD. */
   socialProfiles: [
     { name: 'Instagram', url: 'https://www.instagram.com/pluteoperfumes/' },
     { name: 'TikTok', url: 'https://www.tiktok.com/@pluteoperfumes' },
   ],
 } as const;
+
+/** The phone number for a tel: link (no spaces). */
+export function telHref(phone: string): string {
+  return `tel:${phone.replace(/\s+/g, '')}`;
+}
+
+/** One-line registered address, e.g. for the footer and emails. */
+export function companyAddressLine(): string | null {
+  const a = COMPANY.address;
+  return a ? `${a.street}, ${a.postalCode} ${a.city}, ${a.country}` : null;
+}
 
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 

@@ -55,3 +55,25 @@ export function getClientIp(request: Request): string {
 
   return 'unknown';
 }
+
+// The withdrawal form (/raskid) sends an email to whatever address is typed in, so it gets
+// its own, looser limit: enough for a customer who retries, not enough to spam someone.
+const withdrawalLimiter = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(6, '1 h'),
+      prefix: 'ratelimit:withdrawal:hour',
+    })
+  : null;
+
+/** Fails open like checkRateLimit: a customer must never be blocked by missing infra. */
+export async function checkWithdrawalRateLimit(ip: string): Promise<boolean> {
+  if (!withdrawalLimiter) return false;
+  try {
+    const result = await withdrawalLimiter.limit(ip);
+    return !result.success;
+  } catch (error) {
+    console.error('Withdrawal rate limit check failed:', error);
+    return false;
+  }
+}

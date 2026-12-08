@@ -4,7 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import { useLanguage } from '@/lib/languageContext';
-import { COMPANY } from '@/lib/company';
+import { COMPANY, companyAddressLine, telHref } from '@/lib/company';
+import { RETURNS_PATH, WITHDRAWAL_PATH } from '@/lib/returnPolicy';
 import styles from '@/styles/staticpage.module.css';
 import logoIcon from '@/public/Pluteo Logo Icon.svg';
 
@@ -30,16 +31,14 @@ export default function LegalContent() {
               <p className={styles.bodyText}>{t.legal.shippingBody2}</p>
             </div>
 
-            {/* TODO(owner): the returns text below is unchanged. Replace it with the confirmed
-                policy (withdrawal period, who pays the return, condition of the perfume) and
-                add hasMerchantReturnPolicy to the product JSON-LD (SEO-AUDIT.md, K4). */}
+            {/* A summary; the full policy is on /povrat */}
             <div className={styles.legalCard}>
               <h2 className={styles.sectionTitle}>{t.legal.returnsTitle}</h2>
               <p className={styles.bodyText}>{t.legal.returnsBody1}</p>
               <p className={styles.bodyText}>
-                {t.legal.returnsBody2Prefix}{' '}
-                <a href="mailto:pluteoinfo@gmail.com">pluteoinfo@gmail.com</a>{' '}
-                {t.legal.returnsBody2Suffix}
+                <Link href={RETURNS_PATH}>{t.legal.returnsPolicyLink}</Link>
+                {' · '}
+                <Link href={WITHDRAWAL_PATH}>{t.legal.returnsWithdrawalLink}</Link>
               </p>
             </div>
 
@@ -51,8 +50,7 @@ export default function LegalContent() {
                 <li><strong>{t.legal.companyNameLabel}</strong> {COMPANY.legalName}</li>
                 {COMPANY.address ? (
                   <li>
-                    <strong>{t.legal.companyAddressLabel}</strong> {COMPANY.address.street},{' '}
-                    {COMPANY.address.postalCode} {COMPANY.address.city}
+                    <strong>{t.legal.companyAddressLabel}</strong> {companyAddressLine()}
                   </li>
                 ) : (
                   <li><strong>{t.legal.companyLocationLabel}</strong> {t.legal.companyCountry}</li>
@@ -62,7 +60,7 @@ export default function LegalContent() {
                 {COMPANY.phone && (
                   <li>
                     <strong>{t.legal.companyPhoneLabel}</strong>{' '}
-                    <a href={`tel:${COMPANY.phone.replace(/\s+/g, '')}`}>{COMPANY.phone}</a>
+                    <a href={telHref(COMPANY.phone)}>{COMPANY.phone}</a>
                   </li>
                 )}
                 <li>
@@ -77,7 +75,7 @@ export default function LegalContent() {
               <p className={styles.bodyText}>{t.legal.contactBody1}</p>
               <p className={styles.bodyText}>
                 <strong>{t.legal.contactEmailLabel}</strong>{' '}
-                <a href="mailto:pluteoinfo@gmail.com">pluteoinfo@gmail.com</a>
+                <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>
               </p>
               <p className={styles.bodyText}>
                 {t.legal.contactFormPrefix}{' '}

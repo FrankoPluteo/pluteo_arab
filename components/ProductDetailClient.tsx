@@ -228,9 +228,11 @@ export default function ProductDetailClient({ product, related = [], tester = nu
                   aria-label={`${t.product.showPhoto} ${index + 1}`}
                   aria-pressed={selectedImage === index}
                 >
+                  {/* The button's aria-label stays its accessible name; the alt describes the
+                      photo for image search, the same way as the large photo above. */}
                   <Image
                     src={img}
-                    alt=""
+                    alt={`${heading}, fotografija ${index + 1}`}
                     fill
                     style={{ objectFit: 'cover' }}
                     loading="lazy"

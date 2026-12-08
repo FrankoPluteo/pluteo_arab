@@ -474,8 +474,15 @@
 }
 
 /* Wraps the hero logo so it is the page's H1 without changing the hero layout */
-.heroHeading {
-  display: contents;
+/* The H1 under the logo: small spaced capitals, like the shop's other labels */
+.heroTitle {
+  margin: 24px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
 }
 
 .sectionLabel {
@@ -555,6 +562,12 @@
   .heroLogo {
     width: 150px;
     height: auto;
+  }
+
+  .heroTitle {
+    margin-top: 14px;
+    font-size: 10px;
+    letter-spacing: 2.5px;
   }
 
   .heroRule {

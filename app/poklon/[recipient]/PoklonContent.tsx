@@ -25,6 +25,13 @@ export default function PoklonContent({ recipient, products }: PoklonContentProp
   return (
     <>
       <div className={styles.page}>
+        <nav className={styles.breadcrumbs} aria-label={t.product.breadcrumbLabel}>
+          <ol>
+            <li><Link href="/">{t.product.breadcrumbHome}</Link></li>
+            <li aria-current="page">{forHer ? t.footer.giftForHer : t.footer.giftForHim}</li>
+          </ol>
+        </nav>
+
         <header className={styles.header}>
           <h1 className={styles.title}>
             {t.gift.label} {forHer ? t.gift.forHer : t.gift.forHim}

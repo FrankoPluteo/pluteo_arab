@@ -1,17 +1,18 @@
 import type { Metadata } from 'next';
 import { prisma, withReviewAggregates } from '@/lib/prisma';
 import { SHOP_ORDER } from '@/lib/productOrder';
+import { pageMetadata } from '@/lib/seo';
+import { absoluteUrl } from '@/lib/urls';
 import PoklonContent from './PoklonContent';
 
 export const revalidate = 60;
-
-const BASE_URL = 'https://www.pluteo.shop';
 
 // Each gift page lists the products with its flag ticked in the admin (Stock & Price → Gift page).
 const RECIPIENTS = {
   'za-nju': {
     recipient: 'her',
     flag: 'isGiftWomen',
+    heading: 'Poklon za nju',
     title: 'Poklon za nju - arapski parfemi',
     description:
       'Odabrani arapski parfemi kao poklon za nju. Originalni Lattafa, Armaf i French Avenue mirisi uz brzu dostavu diljem Hrvatske.',
@@ -19,6 +20,7 @@ const RECIPIENTS = {
   'za-njega': {
     recipient: 'him',
     flag: 'isGiftMen',
+    heading: 'Poklon za njega',
     title: 'Poklon za njega - arapski parfemi',
     description:
       'Odabrani arapski parfemi kao poklon za njega. Originalni Lattafa, Armaf i French Avenue mirisi uz brzu dostavu diljem Hrvatske.',
@@ -40,13 +42,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { recipient } = await params;
   const page = RECIPIENTS[recipient as Slug];
-  const url = `${BASE_URL}/poklon/${recipient}`;
-  return {
-    title: page.title,
-    description: page.description,
-    alternates: { canonical: url },
-    openGraph: { title: page.title, description: page.description, url },
-  };
+  return pageMetadata({ title: page.title, description: page.description, path: `/poklon/${recipient}` });
 }
 
 export default async function PoklonPage({
@@ -68,5 +64,23 @@ export default async function PoklonPage({
     (a, b) => Number(b.stock > 0) - Number(a.stock > 0)
   );
 
-  return <PoklonContent recipient={page.recipient} products={products} />;
+  // Same trail as the visible breadcrumbs in PoklonContent.
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { name: 'Početna', item: absoluteUrl('/') },
+      { name: page.heading, item: absoluteUrl(`/poklon/${recipient}`) },
+    ].map((crumb, index) => ({ '@type': 'ListItem', position: index + 1, ...crumb })),
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <PoklonContent recipient={page.recipient} products={products} />
+    </>
+  );
 }

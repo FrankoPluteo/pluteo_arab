@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getPublicSets, getTesterOptions, getTesterSettings } from '@/lib/testerData';
-import { absoluteUrl, testersPath } from '@/lib/urls';
+import { testersPath } from '@/lib/urls';
+import { pageMetadata } from '@/lib/seo';
 import Footer from '@/components/Footer';
 import TestersContent from './TestersContent';
 
@@ -12,12 +13,17 @@ const TITLE = 'Testeri parfema 5 ml - isprobaj prije kupnje';
 const DESCRIPTION =
   'Testeri od 5 ml za svaki arapski parfem: Lattafa, Armaf, French Avenue i drugi. Isprobaj miris prije nego što kupiš cijelu bočicu.';
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: absoluteUrl(testersPath()) },
-  openGraph: { title: `${TITLE} | Pluteo`, description: DESCRIPTION, url: absoluteUrl(testersPath()) },
-};
+// Kept out of search results while testers are "coming soon" (admin "Go live" switch):
+// the page has nothing to buy yet. Going live revalidates the page, which drops the noindex.
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getTesterSettings();
+  return pageMetadata({
+    title: TITLE,
+    description: DESCRIPTION,
+    path: testersPath(),
+    ...(!settings.isLive && { robots: { index: false, follow: true } }),
+  });
+}
 
 export default async function TestersPage() {
   const settings = await getTesterSettings();

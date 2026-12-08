@@ -6,6 +6,9 @@ import styles from '@/styles/footer.module.css';
 import logoicon from '../public/pluteo_logo_short_white.svg';
 import { useLanguage } from '@/lib/languageContext';
 import { openConsentSettings } from '@/lib/consent';
+import { COMPANY } from '@/lib/company';
+import { SHOP_BRANDS } from '@/lib/shopBrands';
+import { brandPath, genderPath } from '@/lib/urls';
 
 export default function Footer() {
   const { t } = useLanguage();
@@ -18,12 +21,42 @@ export default function Footer() {
             <Image src={logoicon} alt="Pluteo logo" width={100} height={57} />
           </Link>
           <p className={styles.footerDescription}>{t.footer.description}</p>
+          {/* The same profiles are the sameAs of the Organization JSON-LD (lib/company.ts) */}
+          <nav className={styles.footerSocial} aria-label={t.footer.followUs}>
+            {COMPANY.socialProfiles.map((profile) => (
+              <a key={profile.url} href={profile.url} target="_blank" rel="noopener noreferrer">
+                {profile.name}
+              </a>
+            ))}
+          </nav>
+        </div>
+
+        {/* Plain links to every brand and category, on every page with a footer */}
+        <div className={styles.footerSection}>
+          <h4 className={styles.footerHeading}>{t.footer.brands}</h4>
+          <nav className={styles.footerNav}>
+            {SHOP_BRANDS.map((brand) => (
+              <Link key={brand} href={brandPath(brand)}>
+                {brand}
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        <div className={styles.footerSection}>
+          <h4 className={styles.footerHeading}>{t.footer.perfumes}</h4>
+          <nav className={styles.footerNav}>
+            <Link href="/products">{t.footer.shopAll}</Link>
+            <Link href={genderPath('male')}>{t.footer.mensPerfumes}</Link>
+            <Link href={genderPath('female')}>{t.footer.womensPerfumes}</Link>
+            <Link href="/poklon/za-nju">{t.footer.giftForHer}</Link>
+            <Link href="/poklon/za-njega">{t.footer.giftForHim}</Link>
+          </nav>
         </div>
 
         <div className={styles.footerSection}>
           <h4 className={styles.footerHeading}>{t.footer.quickLinks}</h4>
           <nav className={styles.footerNav}>
-            <Link href="/products">{t.footer.shopAll}</Link>
             <Link href="/about">{t.footer.aboutUs}</Link>
             <Link href="/contact">{t.footer.contact}</Link>
           </nav>

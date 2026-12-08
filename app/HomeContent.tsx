@@ -63,17 +63,16 @@ export default function HomeContent({ featuredProducts, bestSellers, logoBrands 
           <div className={styles.heroOverlay} />
 
           <div className={styles.heroContent}>
-            {/* The visible logo is the page's H1; its alt text is the heading's text. */}
-            <h1 className={styles.heroHeading}>
-              <Image
-                className={styles.heroLogo}
-                src={logolong}
-                alt="Pluteo - arapski parfemi i oud mirisi u Hrvatskoj"
-                width={493}
-                height={310}
-                priority
-              />
-            </h1>
+            <Image
+              className={styles.heroLogo}
+              src={logolong}
+              alt="Pluteo"
+              width={493}
+              height={310}
+              priority
+            />
+            {/* The page's H1 is visible text under the logo (it used to be the logo image alone). */}
+            <h1 className={styles.heroTitle}>{t.home.heroHeading}</h1>
             <div className={styles.heroRule} />
             <Link href="/products" className={styles.heroCta}>{t.home.shop}</Link>
           </div>

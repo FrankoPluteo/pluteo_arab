@@ -11,6 +11,7 @@ import { absoluteUrl, brandPath, productPath, shopPath } from '@/lib/urls';
 import { getTesterSettings, isTesterOffered } from '@/lib/testerData';
 import { testerPrice } from '@/lib/testers';
 import { SEASON_SLUGS } from '@/lib/seasons';
+import { pageMetadata } from '@/lib/seo';
 import { translations } from '@/lib/translations';
 import {
   genderLabelHr,
@@ -53,34 +54,15 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     return { title: 'Parfem nije pronađen' };
   }
 
-  const title = productTitle(product);
-  const description = productMetaDescription(product);
-  const url = absoluteUrl(productPath(product));
   const heading = productHeading(product);
 
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: {
-      title: `${title} | Pluteo`,
-      description,
-      url,
-      siteName: 'Pluteo',
-      // Without product images, the site-wide app/opengraph-image is used
-      ...(product.images?.length && {
-        images: product.images.map((img) => ({ url: img, alt: heading })),
-      }),
-      locale: 'hr_HR',
-      type: 'website',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${title} | Pluteo`,
-      description,
-      ...(product.images?.length && { images: [product.images[0]] }),
-    },
-  };
+  return pageMetadata({
+    title: productTitle(product),
+    description: productMetaDescription(product),
+    path: productPath(product),
+    // Without product photos, the site-wide share image is used
+    images: product.images?.map((img) => ({ url: img, alt: heading })),
+  });
 }
 
 /** Delivery from the 1–2 day handling and 2–5 day transit stated on /legal. */

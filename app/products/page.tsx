@@ -124,6 +124,35 @@ async function loadListing(params: ListingParams) {
   return { catalog, brands, brand, gender, search, filtered, currentPage, totalPages, canonicalEmpty };
 }
 
+/**
+ * Filters that narrow or reorder a listing without making it a page of its own. Page 1 of such
+ * a listing points its canonical at the plain brand/gender listing; later pages can't, because
+ * page N of a filtered list shows different products from page N of the plain one.
+ */
+const NON_CANONICAL_FILTERS = [
+  'season',
+  'concentration',
+  'fragranceProfile',
+  'minPrice',
+  'maxPrice',
+  'inStock',
+  'onSale',
+  'sortBy',
+  'search',
+] as const;
+
+/** The non-canonical filters actually in use, in a fixed order ('brand-order' is the default sort). */
+function activeNonCanonicalFilters(params: ListingParams): Record<string, string> {
+  const active: Record<string, string> = {};
+  for (const key of NON_CANONICAL_FILTERS) {
+    const value = params[key];
+    if (typeof value !== 'string' || value.trim() === '') continue;
+    if (key === 'sortBy' && value === 'brand-order') continue;
+    active[key] = value;
+  }
+  return active;
+}
+
 export async function generateMetadata({ searchParams }: ProductsPageProps): Promise<Metadata> {
   const params = await searchParams;
 
@@ -134,15 +163,23 @@ export async function generateMetadata({ searchParams }: ProductsPageProps): Pro
     // Later pages get their own title so they don't read as duplicates of page 1.
     const title = currentPage > 1 ? `${text.title} - stranica ${currentPage}` : text.title;
 
+    const filters = activeNonCanonicalFilters(params);
+    const filteredLaterPage = currentPage > 1 && Object.keys(filters).length > 0;
+
     return pageMetadata({
       title,
       description: text.description,
       // Canonical keeps what makes a listing its own page (brand, gender, page number) and
       // drops sorting and the other filters, which only reorder or narrow the same products.
-      path: listingPagePath({ brand, gender }, currentPage),
-      // Search result pages are thin/duplicate content, and an empty listing has nothing to
-      // offer: keep both out of the index.
-      ...((search || canonicalEmpty) && { robots: { index: false, follow: true } }),
+      // Later pages of a filtered listing are the exception: they point at themselves (and stay
+      // out of the index, below) rather than at a page with other products on it.
+      path: filteredLaterPage
+        ? listingPagePath({ brand, gender, ...filters }, currentPage)
+        : listingPagePath({ brand, gender }, currentPage),
+      // Search result pages are thin/duplicate content, an empty listing has nothing to offer,
+      // and later pages of a filtered listing duplicate the plain listing: keep them out of the
+      // index, but let crawlers follow their links.
+      ...((search || canonicalEmpty || filteredLaterPage) && { robots: { index: false, follow: true } }),
     });
   } catch (error) {
     unstable_rethrow(error);

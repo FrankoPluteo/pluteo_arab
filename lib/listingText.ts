@@ -54,7 +54,8 @@ export function listingText({
     };
   }
   if (isSeasonSlug(season)) {
-    // Not its own canonical page (the canonical drops the season), but a clear tab title
+    // Not its own canonical page (page 1's canonical drops the season; later pages are
+    // noindex with a self canonical), but a clear tab title
     return {
       heading: SEASON_HEADINGS[season],
       title: `${SEASON_HEADINGS[season]} - cijene i kupnja online`,

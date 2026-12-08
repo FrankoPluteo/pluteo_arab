@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Product } from '@/types';
+import type { CardProduct } from '@/types';
 import { useCart } from '@/lib/store';
 import { useLanguage } from '@/lib/languageContext';
 import { productCaptureAttributes, productProps, track } from '@/lib/analytics';
@@ -14,7 +14,8 @@ import styles from '@/styles/productcard.module.css';
 import giftBow from '../public/gift-bow.svg';
 
 interface ProductCardProps {
-  product: Product;
+  /** Card fields only (lib/cardProduct.ts); a full Product works too. */
+  product: CardProduct;
   /** Gift pages: tie a bow on the top-right corner of the image. */
   giftBow?: boolean;
   /** Where the card is shown, for analytics, e.g. "homepage-bestsellers" or "brand-lattafa". */

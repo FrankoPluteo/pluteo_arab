@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Product } from '@/types';
+import type { CardProduct, Product } from '@/types';
 import { useCart } from '@/lib/store';
 import { useLanguage } from '@/lib/languageContext';
 import { productProps, track } from '@/lib/analytics';
@@ -18,7 +18,8 @@ import styles from '@/styles/productdetails.module.css';
 interface ProductDetailClientProps {
   product: Product;
   /** Similar perfumes in stock; for a sold-out product these are the alternatives. */
-  related?: Product[];
+  /** "Similar scents" cards: card fields only (lib/cardProduct.ts). */
+  related?: CardProduct[];
   /** The 5 ml tester, when this perfume offers one (set in /admin/testers). */
   /** comingSoon: shown greyed out as "coming soon", can't be chosen (admin → Testers, live switch). */
   tester?: { price: number; comingSoon?: boolean } | null;
@@ -228,9 +229,11 @@ export default function ProductDetailClient({ product, related = [], tester = nu
                   aria-label={`${t.product.showPhoto} ${index + 1}`}
                   aria-pressed={selectedImage === index}
                 >
+                  {/* The button's aria-label stays its accessible name; the alt describes the
+                      photo for image search, the same way as the large photo above. */}
                   <Image
                     src={img}
-                    alt=""
+                    alt={`${heading}, fotografija ${index + 1}`}
                     fill
                     style={{ objectFit: 'cover' }}
                     loading="lazy"

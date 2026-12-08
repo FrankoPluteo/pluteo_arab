@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { Product, CartItem } from '@/types';
+import { Product, CartItem, CardProduct } from '@/types';
 import { AFFILIATE_DISCOUNT_RATE } from '@/lib/affiliateConfig';
 import { CartExtra, extraLineKey, MAX_EXTRA_QUANTITY, NewCartExtra } from '@/lib/testers';
 
@@ -26,7 +26,7 @@ interface CartStore {
   affiliateName: string | null;
   affiliateDiscountRate: number;
   selectedTester: Product | null;
-  addItem: (product: Product) => void;
+  addItem: (product: CardProduct) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Product } from '@/types';
+import type { CardProduct } from '@/types';
 import ProductCard from '@/components/ProductCard';
 import Footer from '@/components/Footer';
 import { useLanguage } from '@/lib/languageContext';
@@ -12,7 +12,7 @@ const GIFT_GRID_SIZES = '(max-width: 900px) 42vw, (max-width: 1200px) 28vw, 21vw
 
 interface PoklonContentProps {
   recipient: 'her' | 'him';
-  products: Product[];
+  products: CardProduct[];
 }
 
 export default function PoklonContent({ recipient, products }: PoklonContentProps) {
@@ -25,6 +25,13 @@ export default function PoklonContent({ recipient, products }: PoklonContentProp
   return (
     <>
       <div className={styles.page}>
+        <nav className={styles.breadcrumbs} aria-label={t.product.breadcrumbLabel}>
+          <ol>
+            <li><Link href="/">{t.product.breadcrumbHome}</Link></li>
+            <li aria-current="page">{forHer ? t.footer.giftForHer : t.footer.giftForHim}</li>
+          </ol>
+        </nav>
+
         <header className={styles.header}>
           <h1 className={styles.title}>
             {t.gift.label} {forHer ? t.gift.forHer : t.gift.forHim}

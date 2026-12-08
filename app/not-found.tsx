@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { brandPath, genderPath, shopPath } from '@/lib/urls';
+import { SHOP_BRANDS } from '@/lib/shopBrands';
 import Footer from '@/components/Footer';
 import styles from '@/styles/staticpage.module.css';
 
@@ -9,14 +10,6 @@ import styles from '@/styles/staticpage.module.css';
 export const metadata: Metadata = {
   title: 'Stranica nije pronađena',
 };
-
-/**
- * The brands we sell. Kept in code on purpose: the 404 page must not read the database.
- * Next.js renders this page as the fallback of every route, so any cached data read here
- * gives every static page (cart and checkout included) a revalidation timer.
- * Add a brand here when one is added in the admin.
- */
-const BRANDS = ['Lattafa', 'Armaf', 'French Avenue', 'Ahmed Al Maghribi', 'Riiffs'];
 
 /**
  * Any unknown URL and every notFound() (e.g. a product id that doesn't exist) lands here,
@@ -35,7 +28,8 @@ export default function NotFound() {
 
           <h2 className={styles.sectionTitle}>Brendovi</h2>
           <ul className={styles.featureList}>
-            {BRANDS.map((brand) => (
+            {/* From code, not the database: see lib/shopBrands.ts */}
+            {SHOP_BRANDS.map((brand) => (
               <li key={brand}>
                 <Link href={brandPath(brand)}>{brand} parfemi</Link>
               </li>

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { prisma, withReviewAggregates } from '@/lib/prisma';
 import { SHOP_ORDER } from '@/lib/productOrder';
-import { absoluteUrl } from '@/lib/urls';
+import { pageMetadata } from '@/lib/seo';
+import { toCardProduct } from '@/lib/cardProduct';
 import HomeContent from './HomeContent';
 
 export const revalidate = 60;
@@ -14,13 +15,12 @@ const HOME_DESCRIPTION =
   'Arapski parfemi i oud mirisi uz dostavu diljem Hrvatske: Lattafa, Armaf, French Avenue, Ahmed Al Maghribi i Riiffs. Mirisi za nju i njega.';
 
 // The home page's own canonical; it used to sit in the root layout and leak to other pages.
-export const metadata: Metadata = {
-  title: { absolute: HOME_TITLE },
+export const metadata: Metadata = pageMetadata({
+  title: HOME_TITLE,
+  absoluteTitle: true,
   description: HOME_DESCRIPTION,
-  alternates: { canonical: absoluteUrl('/') },
-  openGraph: { title: HOME_TITLE, description: HOME_DESCRIPTION, url: absoluteUrl('/') },
-  twitter: { title: HOME_TITLE, description: HOME_DESCRIPTION },
-};
+  path: '/',
+});
 
 function HomeJsonLd() {
   const jsonLd = {
@@ -78,9 +78,10 @@ export default async function HomePage() {
   return (
     <>
       <HomeJsonLd />
+      {/* Card fields only: the whole products made the page's inline data twice as big */}
       <HomeContent
-        featuredProducts={featuredProducts}
-        bestSellers={bestSellers}
+        featuredProducts={featuredProducts.map(toCardProduct)}
+        bestSellers={bestSellers.map(toCardProduct)}
         logoBrands={logoBrands.map((b) => ({ id: b.id, name: b.name, logoUrl: b.logoUrl! }))}
       />
     </>

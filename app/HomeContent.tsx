@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Product } from '@/types';
+import type { CardProduct } from '@/types';
 import ProductCard from '@/components/ProductCard';
 import Footer from '@/components/Footer';
 import BrandLogoTrack, { TrackBrand } from '@/components/BrandLogoTrack';
@@ -17,8 +17,8 @@ import giftBow from '../public/gift-ribbon-bow.svg';
 import signatureBg from '../public/signaturebg.png';
 
 interface HomeContentProps {
-  featuredProducts: Product[];
-  bestSellers: Product[];
+  featuredProducts: CardProduct[];
+  bestSellers: CardProduct[];
   /** Brands with a logo, for the swipeable logo track. */
   logoBrands: TrackBrand[];
 }
@@ -63,17 +63,16 @@ export default function HomeContent({ featuredProducts, bestSellers, logoBrands 
           <div className={styles.heroOverlay} />
 
           <div className={styles.heroContent}>
-            {/* The visible logo is the page's H1; its alt text is the heading's text. */}
-            <h1 className={styles.heroHeading}>
-              <Image
-                className={styles.heroLogo}
-                src={logolong}
-                alt="Pluteo - arapski parfemi i oud mirisi u Hrvatskoj"
-                width={493}
-                height={310}
-                priority
-              />
-            </h1>
+            <Image
+              className={styles.heroLogo}
+              src={logolong}
+              alt="Pluteo"
+              width={493}
+              height={310}
+              priority
+            />
+            {/* The page's H1 is visible text under the logo (it used to be the logo image alone). */}
+            <h1 className={styles.heroTitle}>{t.home.heroHeading}</h1>
             <div className={styles.heroRule} />
             <Link href="/products" className={styles.heroCta}>{t.home.shop}</Link>
           </div>

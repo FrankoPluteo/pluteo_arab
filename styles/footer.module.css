@@ -7,8 +7,9 @@
 
 .footerContent {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: 60px;
+  /* Logo and text, then four link columns: brands, perfumes, quick links, service */
+  grid-template-columns: 1.6fr repeat(4, 1fr);
+  gap: 40px;
   max-width: 1200px;
   margin: 0 auto;
   padding-bottom: 48px;
@@ -56,6 +57,26 @@
   color: #ffffff;
 }
 
+/* Instagram and TikTok, side by side under the description */
+.footerSocial {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.footerSocial a {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  transition: color 200ms ease;
+}
+
+.footerSocial a:hover {
+  color: #ffffff;
+}
+
 .footerBottom {
   max-width: 1200px;
   margin: 0 auto;
@@ -86,6 +107,11 @@
     grid-template-columns: 1fr 1fr;
     gap: 40px;
   }
+
+  /* Logo and text across the top, the link columns two by two below */
+  .footerSection:first-child {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 768px) {
@@ -94,8 +120,7 @@
   }
 
   .footerContent {
-    grid-template-columns: 1fr;
-    gap: 32px;
+    gap: 32px 24px;
     padding-bottom: 32px;
   }
 

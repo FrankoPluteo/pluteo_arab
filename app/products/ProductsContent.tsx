@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Product } from '@/types';
+import type { CardProduct } from '@/types';
 import ProductCard from '@/components/ProductCard';
 import Pagination from '@/components/Pagination';
 import ProductFilters from '@/components/ProductFilters';
@@ -12,7 +12,7 @@ import Footer from '@/components/Footer';
 import { useLanguage } from '@/lib/languageContext';
 import { brandList, trackSearch } from '@/lib/analytics';
 import { brandPath, genderPath, shopPath } from '@/lib/urls';
-import { SEASON_HEADINGS, isSeasonSlug } from '@/lib/seasons';
+import { isSeasonSlug } from '@/lib/seasons';
 import styles from '@/styles/products.module.css';
 import logoIcon from '@/public/Pluteo Logo Icon.svg';
 
@@ -26,7 +26,9 @@ interface FilterOptions {
 }
 
 interface ProductsContentProps {
-  products: Product[];
+  /** The H1, from lib/listingText.ts (the same function as the tab title). */
+  heading: string;
+  products: CardProduct[];
   totalProducts: number;
   currentPage: number;
   totalPages: number;
@@ -35,10 +37,11 @@ interface ProductsContentProps {
   searchParams: Record<string, string | undefined>;
   search?: string;
   /** Bestsellers to show when a search found nothing. */
-  suggestions?: Product[];
+  suggestions?: CardProduct[];
 }
 
 export default function ProductsContent({
+  heading,
   products,
   totalProducts,
   currentPage,
@@ -61,19 +64,6 @@ export default function ProductsContent({
   const genderFilter = searchParams.gender;
   const seasonFilter = isSeasonSlug(searchParams.season) ? searchParams.season : undefined;
 
-  let pageHeading: string;
-  if (seasonFilter && !brandFilter && !genderFilter) {
-    pageHeading = SEASON_HEADINGS[seasonFilter];
-  } else if (brandFilter && !genderFilter) {
-    pageHeading = `${brandFilter} parfemi`;
-  } else if (genderFilter === 'male' && !brandFilter) {
-    pageHeading = 'Muški arapski parfemi';
-  } else if (genderFilter === 'female' && !brandFilter) {
-    pageHeading = 'Ženski arapski parfemi';
-  } else {
-    pageHeading = 'Svi parfemi';
-  }
-
   // Analytics list name; a search wins over filters, then brand, then gender.
   const list = search
     ? 'search'
@@ -90,7 +80,7 @@ export default function ProductsContent({
       <div className={styles.logoContainer}>
         <Image src={logoIcon} alt="" width={60} height={60} />
       </div>
-      <h1 className={styles.pageTitle}>{pageHeading}</h1>
+      <h1 className={styles.pageTitle}>{heading}</h1>
 
       <SearchBar initialValue={search || ''} />
 

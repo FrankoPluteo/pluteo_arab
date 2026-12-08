@@ -21,8 +21,11 @@ export const COMPANY = {
   registry: null as string | null,
   // TODO(owner): customer service phone, if it may be shown publicly.
   phone: null as string | null,
-  // TODO(owner): full profile URLs, e.g. https://www.instagram.com/<handle>/ and https://www.tiktok.com/@<handle>
-  socialProfiles: [] as string[],
+  /** The shop's own profiles: linked in the footer and listed as sameAs in the JSON-LD. */
+  socialProfiles: [
+    { name: 'Instagram', url: 'https://www.instagram.com/pluteoperfumes/' },
+    { name: 'TikTok', url: 'https://www.tiktok.com/@pluteoperfumes' },
+  ],
 } as const;
 
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
@@ -50,7 +53,7 @@ export function organizationJsonLd() {
         addressCountry: 'HR',
       },
     }),
-    ...(COMPANY.socialProfiles.length > 0 && { sameAs: COMPANY.socialProfiles }),
+    ...(COMPANY.socialProfiles.length > 0 && { sameAs: COMPANY.socialProfiles.map((profile) => profile.url) }),
     contactPoint: {
       '@type': 'ContactPoint',
       email: COMPANY.email,

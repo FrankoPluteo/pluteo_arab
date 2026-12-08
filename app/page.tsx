@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { prisma, withReviewAggregates } from '@/lib/prisma';
 import { SHOP_ORDER } from '@/lib/productOrder';
 import { pageMetadata } from '@/lib/seo';
+import { toCardProduct } from '@/lib/cardProduct';
 import HomeContent from './HomeContent';
 
 export const revalidate = 60;
@@ -77,9 +78,10 @@ export default async function HomePage() {
   return (
     <>
       <HomeJsonLd />
+      {/* Card fields only: the whole products made the page's inline data twice as big */}
       <HomeContent
-        featuredProducts={featuredProducts}
-        bestSellers={bestSellers}
+        featuredProducts={featuredProducts.map(toCardProduct)}
+        bestSellers={bestSellers.map(toCardProduct)}
         logoBrands={logoBrands.map((b) => ({ id: b.id, name: b.name, logoUrl: b.logoUrl! }))}
       />
     </>

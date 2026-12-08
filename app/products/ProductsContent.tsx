@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Product } from '@/types';
+import type { CardProduct } from '@/types';
 import ProductCard from '@/components/ProductCard';
 import Pagination from '@/components/Pagination';
 import ProductFilters from '@/components/ProductFilters';
@@ -28,7 +28,7 @@ interface FilterOptions {
 interface ProductsContentProps {
   /** The H1, from lib/listingText.ts (the same function as the tab title). */
   heading: string;
-  products: Product[];
+  products: CardProduct[];
   totalProducts: number;
   currentPage: number;
   totalPages: number;
@@ -37,7 +37,7 @@ interface ProductsContentProps {
   searchParams: Record<string, string | undefined>;
   search?: string;
   /** Bestsellers to show when a search found nothing. */
-  suggestions?: Product[];
+  suggestions?: CardProduct[];
 }
 
 export default function ProductsContent({

@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Product } from '@/types';
+import type { CardProduct } from '@/types';
 import ProductCard from '@/components/ProductCard';
 import Footer from '@/components/Footer';
 import BrandLogoTrack, { TrackBrand } from '@/components/BrandLogoTrack';
@@ -17,8 +17,8 @@ import giftBow from '../public/gift-ribbon-bow.svg';
 import signatureBg from '../public/signaturebg.png';
 
 interface HomeContentProps {
-  featuredProducts: Product[];
-  bestSellers: Product[];
+  featuredProducts: CardProduct[];
+  bestSellers: CardProduct[];
   /** Brands with a logo, for the swipeable logo track. */
   logoBrands: TrackBrand[];
 }

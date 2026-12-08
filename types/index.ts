@@ -43,7 +43,20 @@ export interface Brand {
   logoUrl: string | null;
 }
 
+/**
+ * What a product card shows and the cart keeps of a product (lib/cardProduct.ts). Listings
+ * send only this to the browser instead of the whole product (descriptions, notes...),
+ * which made the page's inline data and hydration heavier than the cards need.
+ */
+export type CardProduct = Pick<
+  Product,
+  'id' | 'name' | 'size' | 'price' | 'images' | 'concentration' | 'discountAmount' | 'stock' | 'reviewCount' | 'averageRating'
+> & {
+  brand: Pick<Brand, 'name' | 'logoUrl'>;
+};
+
 export interface CartItem {
-  product: Product;
+  /** A full Product (product page) or a card's CardProduct; the cart reads only CardProduct fields. */
+  product: CardProduct;
   quantity: number;
 }

@@ -3,11 +3,12 @@ import { notFound, permanentRedirect, unstable_rethrow } from 'next/navigation';
 import Footer from '@/components/Footer';
 import { getCatalog, searchSuggestions } from '@/lib/catalog';
 import { searchProducts } from '@/lib/search';
-import { absoluteUrl, brandPath, genderPath, listingPagePath, shopPath } from '@/lib/urls';
+import { absoluteUrl, brandPath, genderPath, listingPagePath, shopPath, type GenderSlug } from '@/lib/urls';
 import { shortConcentration } from '@/lib/productText';
 import { matchesListingFilters } from '@/lib/listingFilter';
 import { listingText } from '@/lib/listingText';
 import { pageMetadata } from '@/lib/seo';
+import { toCardProduct } from '@/lib/cardProduct';
 import ProductsContent from './ProductsContent';
 
 const ITEMS_PER_PAGE = 12;
@@ -33,30 +34,55 @@ function sortProducts<T extends { name: string; price: number; createdAt: Date }
   }
 }
 
+/** Spellings of a gender filter that mean one of the two listings; the value is its URL form. */
+const GENDER_ALIASES: Record<string, GenderSlug> = {
+  male: 'male',
+  men: 'male',
+  man: 'male',
+  female: 'female',
+  women: 'female',
+  woman: 'female',
+};
+
 /**
- * The brand in the URL as it is stored. A brand the shop doesn't sell goes to the 404 page
- * instead of an empty listing titled with whatever was typed. The right brand in another
- * case or with spaces (?brand=lattafa) moves permanently to the stored spelling, the other
- * parameters kept, so each brand has one URL.
+ * The listing's brand and gender as the shop writes them. A brand the shop doesn't sell or
+ * a gender other than men's or women's goes to the 404 page, instead of an empty or
+ * duplicate listing titled with whatever was typed. The right value in another case, with
+ * spaces or as an alias (?brand=lattafa, ?gender=Men) moves permanently to the canonical
+ * spelling, the other parameters kept, so each listing has one URL.
  */
-function resolveBrand(params: ListingParams, brands: string[]): string | undefined {
-  const requested: unknown = params.brand;
-  if (requested === undefined || requested === '') return undefined;
-  // ?brand=a&brand=b arrives as a list: not a page of ours
-  if (typeof requested !== 'string') notFound();
+function resolveFilters(
+  params: ListingParams,
+  brands: string[]
+): { brand: string | undefined; gender: GenderSlug | undefined } {
+  const requestedBrand: unknown = params.brand;
+  const requestedGender: unknown = params.gender;
 
-  const wanted = requested.trim().toLowerCase();
-  const brand = brands.find((name) => name.toLowerCase() === wanted);
-  if (!brand) notFound();
+  let brand: string | undefined;
+  if (requestedBrand !== undefined && requestedBrand !== '') {
+    // ?brand=a&brand=b arrives as a list: not a page of ours
+    if (typeof requestedBrand !== 'string') notFound();
+    const wanted = requestedBrand.trim().toLowerCase();
+    brand = brands.find((name) => name.toLowerCase() === wanted);
+    if (!brand) notFound();
+  }
 
-  if (brand !== requested) {
+  let gender: GenderSlug | undefined;
+  if (requestedGender !== undefined && requestedGender !== '') {
+    if (typeof requestedGender !== 'string') notFound();
+    gender = GENDER_ALIASES[requestedGender.trim().toLowerCase()];
+    if (!gender) notFound();
+  }
+
+  if ((brand && brand !== requestedBrand) || (gender && gender !== requestedGender)) {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
-      if (typeof value === 'string') query.set(key, key === 'brand' ? brand : value);
+      if (typeof value !== 'string') continue;
+      query.set(key, key === 'brand' && brand ? brand : key === 'gender' && gender ? gender : value);
     }
     permanentRedirect(`${shopPath()}?${query.toString()}`);
   }
-  return brand;
+  return { brand, gender };
 }
 
 /**
@@ -71,8 +97,8 @@ async function loadListing(params: ListingParams) {
   // Only brands with perfumes in the shop have a listing.
   const stocked = new Set(catalog.map((p) => p.brand.name));
   const brands = brandNames.filter((name) => stocked.has(name));
-  const brand = resolveBrand(params, brands);
-  const filters = { ...params, brand };
+  const { brand, gender } = resolveFilters(params, brands);
+  const filters = { ...params, brand, gender };
 
   // A search forgives typos, accents and brand misspellings (lib/search.ts) and comes
   // back best match first.
@@ -93,17 +119,17 @@ async function loadListing(params: ListingParams) {
 
   // The canonical listing (brand and gender only) has no perfumes, e.g. a brand with no
   // women's scents: nothing there for a searcher.
-  const canonicalEmpty = !catalog.some((p) => matchesListingFilters(p, { brand, gender: params.gender }));
+  const canonicalEmpty = !catalog.some((p) => matchesListingFilters(p, { brand, gender }));
 
-  return { catalog, brands, brand, search, filtered, currentPage, totalPages, canonicalEmpty };
+  return { catalog, brands, brand, gender, search, filtered, currentPage, totalPages, canonicalEmpty };
 }
 
 export async function generateMetadata({ searchParams }: ProductsPageProps): Promise<Metadata> {
   const params = await searchParams;
 
   try {
-    const { brand, search, currentPage, canonicalEmpty } = await loadListing(params);
-    const text = listingText({ brand, gender: params.gender, season: params.season, search });
+    const { brand, gender, search, currentPage, canonicalEmpty } = await loadListing(params);
+    const text = listingText({ brand, gender, season: params.season, search });
 
     // Later pages get their own title so they don't read as duplicates of page 1.
     const title = currentPage > 1 ? `${text.title} - stranica ${currentPage}` : text.title;
@@ -113,7 +139,7 @@ export async function generateMetadata({ searchParams }: ProductsPageProps): Pro
       description: text.description,
       // Canonical keeps what makes a listing its own page (brand, gender, page number) and
       // drops sorting and the other filters, which only reorder or narrow the same products.
-      path: listingPagePath({ brand, gender: params.gender }, currentPage),
+      path: listingPagePath({ brand, gender }, currentPage),
       // Search result pages are thin/duplicate content, and an empty listing has nothing to
       // offer: keep both out of the index.
       ...((search || canonicalEmpty) && { robots: { index: false, follow: true } }),
@@ -166,7 +192,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     console.error('Error loading products:', error);
     return <LoadError />;
   }
-  const { catalog, brands, brand, search, filtered, currentPage, totalPages } = listing;
+  const { catalog, brands, brand, gender, search, filtered, currentPage, totalPages } = listing;
 
   const allProfiles = new Set<string>();
   const allConcentrations = new Set<string>();
@@ -185,18 +211,14 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
   const skip = (currentPage - 1) * ITEMS_PER_PAGE;
   const totalProducts = filtered.length;
-  const products = filtered.slice(skip, skip + ITEMS_PER_PAGE);
+  // Search, filters and sorting ran on the full products above; the cards get only what they show.
+  const products = filtered.slice(skip, skip + ITEMS_PER_PAGE).map(toCardProduct);
   // Nothing found: show bestsellers rather than an empty page
-  const suggestions = search && totalProducts === 0 ? searchSuggestions(catalog, 4) : [];
+  const suggestions = search && totalProducts === 0 ? searchSuggestions(catalog, 4).map(toCardProduct) : [];
 
-  const { heading } = listingText({ brand, gender: params.gender, season: params.season, search });
+  const { heading } = listingText({ brand, gender, season: params.season, search });
 
-  const genderCrumb =
-    params.gender === 'male'
-      ? { name: 'Muški parfemi', gender: 'male' as const }
-      : params.gender === 'female'
-        ? { name: 'Ženski parfemi', gender: 'female' as const }
-        : null;
+  const genderCrumb = gender ? { name: gender === 'male' ? 'Muški parfemi' : 'Ženski parfemi', gender } : null;
 
   const breadcrumbItems: { name: string; item: string }[] = [
     { name: 'Početna', item: absoluteUrl('/') },

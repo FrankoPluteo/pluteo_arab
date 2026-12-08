@@ -12,6 +12,7 @@ import { getTesterSettings, isTesterOffered } from '@/lib/testerData';
 import { testerPrice } from '@/lib/testers';
 import { SEASON_SLUGS } from '@/lib/seasons';
 import { pageMetadata } from '@/lib/seo';
+import { toCardProduct } from '@/lib/cardProduct';
 import { translations } from '@/lib/translations';
 import {
   genderLabelHr,
@@ -104,7 +105,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const tester = isTesterOffered(product.id, testerSettings)
     ? { price: testerPrice(product), comingSoon: !testerSettings.isLive }
     : null;
-  const related = similarProducts(product, catalog, 4);
+  // Cards only: send just what they show
+  const related = similarProducts(product, catalog, 4).map(toCardProduct);
 
   const brandName = product.brand?.name || '';
   const heading = productHeading(product);

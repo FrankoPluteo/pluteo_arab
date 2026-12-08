@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { prisma, withReviewAggregates } from '@/lib/prisma';
 import { SHOP_ORDER } from '@/lib/productOrder';
 import { pageMetadata } from '@/lib/seo';
+import { toCardProduct } from '@/lib/cardProduct';
 import { absoluteUrl } from '@/lib/urls';
 import PoklonContent from './PoklonContent';
 
@@ -80,7 +81,7 @@ export default async function PoklonPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <PoklonContent recipient={page.recipient} products={products} />
+      <PoklonContent recipient={page.recipient} products={products.map(toCardProduct)} />
     </>
   );
 }

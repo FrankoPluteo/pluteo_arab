@@ -56,7 +56,8 @@ export default function LegalContent() {
                   <li><strong>{t.legal.companyLocationLabel}</strong> {t.legal.companyCountry}</li>
                 )}
                 {COMPANY.oib && <li><strong>{t.legal.companyOibLabel}</strong> {COMPANY.oib}</li>}
-                {COMPANY.registry && <li><strong>{t.legal.companyRegistryLabel}</strong> {COMPANY.registry}</li>}
+                {COMPANY.mbs && <li><strong>{t.legal.companyMbsLabel}</strong> {COMPANY.mbs}</li>}
+                {COMPANY.registryCourt && <li><strong>{t.legal.companyCourtLabel}</strong> {COMPANY.registryCourt}</li>}
                 {COMPANY.phone && (
                   <li>
                     <strong>{t.legal.companyPhoneLabel}</strong>{' '}

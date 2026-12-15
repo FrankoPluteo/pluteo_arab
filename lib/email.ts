@@ -1,8 +1,16 @@
 import { Resend } from 'resend';
 import type { ExtraOrderLine } from '@/lib/testers';
 import { COMPANY, companyAddressLine } from '@/lib/company';
-import { RETURNS_PATH, WITHDRAWAL_DAYS, WITHDRAWAL_PATH } from '@/lib/returnPolicy';
+import { RETURNS_PATH, WITHDRAWAL_PATH } from '@/lib/returnPolicy';
 import { absoluteUrl } from '@/lib/urls';
+import {
+  companyDetails,
+  noticeLead,
+  noticeSections,
+  sampleForm,
+  type Block,
+  type Inline,
+} from '@/lib/withdrawalNotice';
 
 /** Company name and registered address for email footers (lib/company.ts). */
 const COMPANY_LINE = `${COMPANY.legalName} &nbsp;&middot;&nbsp; ${companyAddressLine() ?? ''}`;
@@ -380,6 +388,63 @@ export async function sendLoyaltyEmail(
   }
 }
 
+/**
+ * The full notice on the right of withdrawal and the sample form (NN 105/2026, Prilog I), for
+ * the order confirmation: the same text as /povrat (lib/withdrawalNotice.ts), so the customer
+ * has it on a durable medium. Links to the withdrawal function carry the order number.
+ */
+function withdrawalNoticeHtml(hr: boolean, orderNumber: string): string {
+  const withdrawalUrl = `${absoluteUrl(WITHDRAWAL_PATH)}?narudzba=${encodeURIComponent(orderNumber)}`;
+  const href = (target: string) =>
+    target === WITHDRAWAL_PATH ? withdrawalUrl : target.startsWith('/') ? absoluteUrl(target) : target;
+  const inline = (parts: Inline[]) =>
+    parts
+      .map((part) =>
+        typeof part === 'string'
+          ? escapeHtml(part)
+          : `<a href="${escapeHtml(href(part.href))}" style="color:#111111;">${escapeHtml(part.text)}</a>`
+      )
+      .join('');
+  const text = 'font-size:12px;color:#666666;line-height:1.7;font-weight:300;';
+  const block = (b: Block) =>
+    b.kind === 'p'
+      ? `<p style="margin:0 0 8px 0;${text}">${inline(b.parts)}</p>`
+      : `<ul style="margin:0 0 8px 0;padding-left:18px;${text}">${b.items
+          .map((item) => `<li style="margin:0 0 4px 0;">${inline(item)}</li>`)
+          .join('')}</ul>`;
+  const heading = (title: string) =>
+    `<p style="margin:18px 0 6px 0;font-size:10px;font-weight:500;color:#111111;letter-spacing:1.5px;text-transform:uppercase;">${escapeHtml(title)}</p>`;
+
+  const details = companyDetails(hr);
+  const form = sampleForm(hr);
+
+  return `
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:32px;">
+                <tr>
+                  <td style="border-top:1px solid #E5E5E5;padding:24px 0 0 0;">
+                    <p style="margin:0 0 8px 0;font-size:11px;font-weight:500;color:#111111;letter-spacing:2px;text-transform:uppercase;">${hr ? 'Obavijest o pravu na jednostrani raskid ugovora' : 'Information on the right of withdrawal'}</p>
+                    <p style="margin:0 0 12px 0;${text}">${escapeHtml(noticeLead(hr))}</p>
+                    <p style="margin:0 0 4px 0;font-size:12px;line-height:1.8;"><a href="${escapeHtml(withdrawalUrl)}" style="color:#111111;">${hr ? 'Raskid ugovora' : 'Withdraw from contract'}</a> &nbsp;&middot;&nbsp; <a href="${escapeHtml(absoluteUrl(RETURNS_PATH))}" style="color:#111111;">${hr ? 'Povrat robe i raskid ugovora' : 'Returns and withdrawal'}</a></p>
+                    ${noticeSections(hr)
+                      .map((section) => heading(section.title) + section.blocks.map(block).join(''))
+                      .join('')}
+                    ${heading(details.title)}
+                    <p style="margin:0 0 8px 0;${text}">${details.lines.map(inline).join('<br />')}</p>
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:18px;border:1px solid #E5E5E5;">
+                      <tr>
+                        <td style="padding:16px 18px;">
+                          <p style="margin:0 0 4px 0;font-size:10px;font-weight:500;color:#111111;letter-spacing:1.5px;text-transform:uppercase;">${escapeHtml(form.title)}</p>
+                          <p style="margin:0 0 10px 0;${text}"><em>${escapeHtml(form.note)}</em></p>
+                          <p style="margin:0 0 10px 0;${text}">${escapeHtml(form.recipient)}</p>
+                          ${form.lines.map((line) => `<p style="margin:0 0 8px 0;${text}">${escapeHtml(line)}</p>`).join('')}
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>`;
+}
+
 export async function sendOrderConfirmation(orderData: {
   orderNumber: string;
   customerEmail: string;
@@ -470,15 +535,7 @@ export async function sendOrderConfirmation(orderData: {
       ? 'Cijenimo vaše povjerenje i jedva čekamo podijeliti naše mirise s vama. Ako imate pitanja, slobodno nas kontaktirajte na'
       : 'We appreciate your trust and look forward to sharing our fragrances with you. If you have any questions, feel free to reach out at',
     cta: isHr ? 'Nastavi kupovinu' : 'Continue Shopping',
-    withdrawalTitle: isHr ? 'Pravo na raskid ugovora' : 'Right of withdrawal',
-    withdrawalBody: isHr
-      ? `Ugovor možete raskinuti u roku od ${WITHDRAWAL_DAYS} dana od primitka robe, bez navođenja razloga. Izravne troškove povrata snosite sami, osim ako je roba oštećena, neispravna ili kriva. Parfeme zapečaćene folijom koji su otpečaćeni nije moguće vratiti.`
-      : `You may withdraw within ${WITHDRAWAL_DAYS} days of receiving the goods, without giving a reason. You bear the direct cost of the return unless the goods are damaged, faulty or wrong. Perfumes sealed in foil cannot be returned once unsealed.`,
-    withdrawalLink: isHr ? 'Raskid ugovora' : 'Withdraw from contract',
-    returnsLink: isHr ? 'Uvjeti povrata i obrazac za raskid' : 'Return policy and withdrawal form',
   };
-  const withdrawalUrl = `${absoluteUrl(WITHDRAWAL_PATH)}?narudzba=${encodeURIComponent(orderData.orderNumber)}`;
-  const returnsUrl = absoluteUrl(RETURNS_PATH);
 
   const customerHtml = `
 <!DOCTYPE html>
@@ -649,17 +706,6 @@ export async function sendOrderConfirmation(orderData: {
                 </tr>
               </table>
 
-              <!-- Right of withdrawal (ZZP): the policy and the online withdrawal function -->
-              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:32px;">
-                <tr>
-                  <td style="padding:0;">
-                    <p style="margin:0 0 6px 0;font-size:10px;font-weight:400;color:#111111;letter-spacing:2px;text-transform:uppercase;">${txt.withdrawalTitle}</p>
-                    <p style="margin:0 0 8px 0;font-size:12px;color:#888888;line-height:1.8;font-weight:300;">${txt.withdrawalBody}</p>
-                    <p style="margin:0;font-size:12px;line-height:1.8;"><a href="${withdrawalUrl}" style="color:#111111;">${txt.withdrawalLink}</a> &nbsp;&middot;&nbsp; <a href="${returnsUrl}" style="color:#111111;">${txt.returnsLink}</a></p>
-                  </td>
-                </tr>
-              </table>
-
               <!-- CTA Button -->
               <table width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
@@ -668,6 +714,10 @@ export async function sendOrderConfirmation(orderData: {
                   </td>
                 </tr>
               </table>
+
+              <!-- Right of withdrawal (ZZP, NN 105/2026): the full notice and the sample form -->
+              <div style="height:32px;line-height:32px;font-size:0;">&nbsp;</div>
+              ${withdrawalNoticeHtml(isHr, orderData.orderNumber)}
 
             </td>
           </tr>

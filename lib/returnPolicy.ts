@@ -7,6 +7,7 @@
  * the online withdrawal function, added by NN 59/2026) and the Pravilnik on the withdrawal
  * notice, NN 105/2026.
  */
+import { BOXNOW_SHIPPING_COST } from '@/lib/shipping';
 import { absoluteUrl } from '@/lib/urls';
 
 /** Days the customer has to withdraw, counted from receiving the goods. */
@@ -19,6 +20,18 @@ export const RETURN_SHIPPING_DAYS = 14;
 export const REFUND_USUAL_WORKING_DAYS = 10;
 /** ...and by law no later than this many days after the withdrawal notice arrives. */
 export const REFUND_MAX_DAYS = 14;
+
+/**
+ * On withdrawal we refund delivery only up to the cheapest standard delivery we offer; a
+ * dearer option the customer chose (GLS to the door) is refunded only up to this amount.
+ * Change it here if the cheapest option or its price changes.
+ */
+export const CHEAPEST_STANDARD_SHIPPING = { name: 'BOX NOW', cost: BOXNOW_SHIPPING_COST };
+
+/** A euro amount as written in each language: "2,69 €" and "€2.69". */
+export function formatEuro(amount: number, hr: boolean): string {
+  return hr ? `${amount.toFixed(2).replace('.', ',')} €` : `€${amount.toFixed(2)}`;
+}
 
 /** The policy page. */
 export const RETURNS_PATH = '/povrat';

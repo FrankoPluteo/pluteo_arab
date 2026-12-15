@@ -10,7 +10,14 @@
  * number we can't find: those are for the shop to look at, not for the form to decide.
  */
 import { COMPANY, companyAddressLine } from '@/lib/company';
-import { RETURNS_PATH, RETURN_SHIPPING_DAYS, REFUND_MAX_DAYS, REFUND_USUAL_WORKING_DAYS } from '@/lib/returnPolicy';
+import {
+  CHEAPEST_STANDARD_SHIPPING,
+  RETURNS_PATH,
+  RETURN_SHIPPING_DAYS,
+  REFUND_MAX_DAYS,
+  REFUND_USUAL_WORKING_DAYS,
+  formatEuro,
+} from '@/lib/returnPolicy';
 import { absoluteUrl } from '@/lib/urls';
 
 export interface WithdrawalStatement {
@@ -170,12 +177,12 @@ export function customerReceiptEmail(s: WithdrawalStatement, submittedAt: string
     ? [
         `Robu nam vratite najkasnije ${RETURN_SHIPPING_DAYS} dana od danas. Ako je narudžba stigla putem BOX NOW-a, upute za povrat BOX NOW-om poslat ćemo vam e-poštom. Ostale narudžbe vratite poštom ili dostavnom službom na adresu: ${address}. Uz pošiljku navedite broj narudžbe.`,
         `Izravne troškove povrata snosite sami, osim ako je roba oštećena, neispravna ili nije ona koju ste naručili.`,
-        `Novac vraćamo istim načinom plaćanja, u pravilu unutar ${REFUND_USUAL_WORKING_DAYS} radnih dana, a najkasnije ${REFUND_MAX_DAYS} dana od primitka ove izjave. Povrat možemo zadržati dok ne primimo robu ili dokaz da je poslana.`,
+        `Vraćamo sve uplate, uključujući trošak dostave do iznosa najjeftinijeg standardnog načina dostave (${CHEAPEST_STANDARD_SHIPPING.name}, ${formatEuro(CHEAPEST_STANDARD_SHIPPING.cost, true)}). Novac vraćamo istim načinom plaćanja, u pravilu unutar ${REFUND_USUAL_WORKING_DAYS} radnih dana, a najkasnije ${REFUND_MAX_DAYS} dana od primitka ove izjave. Povrat možemo zadržati dok ne primimo robu ili dokaz da je poslana.`,
       ]
     : [
         `Please send the goods back within ${RETURN_SHIPPING_DAYS} days from today. If your order came by BOX NOW, we will email you instructions for returning it with BOX NOW. Other orders go back by post or courier to: ${address}. Please include your order number.`,
         `You bear the direct cost of the return, unless the goods are damaged, faulty or not what you ordered.`,
-        `We refund with the same payment method, usually within ${REFUND_USUAL_WORKING_DAYS} working days and no later than ${REFUND_MAX_DAYS} days after receiving this statement. We may withhold the refund until we receive the goods or proof that they were sent.`,
+        `We refund all payments, including delivery up to the cost of the cheapest standard delivery (${CHEAPEST_STANDARD_SHIPPING.name}, ${formatEuro(CHEAPEST_STANDARD_SHIPPING.cost, false)}). We refund with the same payment method, usually within ${REFUND_USUAL_WORKING_DAYS} working days and no later than ${REFUND_MAX_DAYS} days after receiving this statement. We may withhold the refund until we receive the goods or proof that they were sent.`,
       ];
 
   const intro = hr

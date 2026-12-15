@@ -12,7 +12,7 @@ import logoIcon from '@/public/Pluteo Logo Icon.svg';
 
 /*
  * The withdrawal function of čl. 81.a ZZP (see lib/withdrawal.ts): the form asks for the name,
- * the order and the email the receipt goes to, and a separate "Potvrdi raskid" button sends it.
+ * the order and the email the receipt goes to, and a separate "Potvrdi raskid ugovora" button sends it.
  * The receipt shown after sending is the same one that goes out by email.
  */
 
@@ -31,7 +31,7 @@ const TEXT = {
     statementPreview: 'Vaša izjava',
     statementPrefix: 'Ovim izjavljujem da jednostrano raskidam ugovor o prodaji sljedeće robe:',
     wholeOrderValue: 'cijela narudžba',
-    confirm: 'Potvrdi raskid',
+    confirm: 'Potvrdi raskid ugovora',
     sending: 'Šaljem…',
     genericError: `Izjavu nismo uspjeli poslati. Pokušajte ponovno ili je pošaljite e-poštom na ${COMPANY.email}.`,
     receiptTitle: 'Izjava o raskidu je zaprimljena',
@@ -60,7 +60,7 @@ const TEXT = {
     statementPreview: 'Your statement',
     statementPrefix: 'I hereby give notice that I withdraw from my contract of sale of the following goods:',
     wholeOrderValue: 'the whole order',
-    confirm: 'Confirm withdrawal',
+    confirm: 'Confirm withdrawal from contract',
     sending: 'Sending…',
     genericError: `We couldn't send your statement. Please try again or send it by email to ${COMPANY.email}.`,
     receiptTitle: 'Your withdrawal has been received',

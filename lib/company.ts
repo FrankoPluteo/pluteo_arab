@@ -21,8 +21,14 @@ export const COMPANY = {
     country: 'Hrvatska',
   } as null | { street: string; postalCode: string; city: string; country: string },
   oib: '87510848203' as string | null,
-  // TODO(owner): MBS and registry court (trgovački sud), if they should be shown.
-  registry: null as string | null,
+  /**
+   * Court register entry (sudski registar). Fill both in once known: until then neither is
+   * shown on /povrat, /legal or in the JSON-LD.
+   * mbs: matični broj subjekta, e.g. '081234567'.
+   * registryCourt: the court that keeps the entry, e.g. 'Trgovački sud u Zagrebu'.
+   */
+  mbs: null as string | null,
+  registryCourt: null as string | null,
   /** Customer service phone, as written for people; telHref() gives the dialable form. */
   phone: '+385 95 581 8048' as string | null,
   /** The shop's own profiles: linked in the footer and listed as sameAs in the JSON-LD. */
@@ -66,6 +72,14 @@ export function organizationJsonLd() {
         postalCode: COMPANY.address.postalCode,
         addressLocality: COMPANY.address.city,
         addressCountry: 'HR',
+      },
+    }),
+    ...(COMPANY.mbs && {
+      identifier: {
+        '@type': 'PropertyValue',
+        propertyID: 'MBS',
+        value: COMPANY.mbs,
+        ...(COMPANY.registryCourt && { description: `Sudski registar: ${COMPANY.registryCourt}` }),
       },
     }),
     ...(COMPANY.socialProfiles.length > 0 && { sameAs: COMPANY.socialProfiles.map((profile) => profile.url) }),

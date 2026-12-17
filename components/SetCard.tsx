@@ -22,12 +22,32 @@ interface SetCardProps {
 }
 
 const ADDED_MS = 1500;
+/** A horizontal finger movement at least this long (and mostly sideways) changes the photo. */
+const SWIPE_MIN_PX = 40;
 
 /** A tester set: photos, description, what is inside, and add to cart (or choose first). */
 export default function SetCard({ set, options, wide = false, position, comingSoon = false }: SetCardProps) {
   const addExtra = useCart((state) => state.addExtra);
   const { t, language } = useLanguage();
   const [imageIndex, setImageIndex] = useState(0);
+  // The dots over the photo read as a carousel, so on phones people swipe it (PostHog dead
+  // swipes on /testeri and /setovi): a sideways swipe moves to the next or previous photo.
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const photoCount = set.images.length;
+  function onTouchStart(e: React.TouchEvent) {
+    const touch = e.touches[0];
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  }
+  function onTouchEnd(e: React.TouchEvent) {
+    const start = touchStart.current;
+    const touch = e.changedTouches[0];
+    touchStart.current = null;
+    if (!start || !touch || photoCount < 2) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    setImageIndex((i) => Math.min(photoCount - 1, Math.max(0, i + (dx < 0 ? 1 : -1))));
+  }
   const [pickerOpen, setPickerOpen] = useState(false);
   const [added, setAdded] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -56,6 +76,9 @@ export default function SetCard({ set, options, wide = false, position, comingSo
     track('add_to_cart', {
       product_id: `set:${set.slug}`,
       name: set.name,
+      // item_type and set_slug: break add_to_cart down into perfumes, testers and sets.
+      item_type: 'set',
+      set_slug: set.slug,
       price: set.price,
       variant: `tester_set_${set.kind}`,
       quantity: 1,
@@ -79,7 +102,11 @@ export default function SetCard({ set, options, wide = false, position, comingSo
 
   return (
     <article className={`${styles.setCard} ${wide ? styles.setCardWide : ''}`}>
-      <div className={styles.setGallery}>
+      <div
+        className={`${styles.setGallery} ${photoCount > 1 ? styles.setGallerySwipe : ''}`}
+        onTouchStart={photoCount > 1 ? onTouchStart : undefined}
+        onTouchEnd={photoCount > 1 ? onTouchEnd : undefined}
+      >
         {set.images.length > 0 ? (
           <>
             {/* Plain <img>: set photos are added in the admin and may be on any host */}

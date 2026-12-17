@@ -77,3 +77,25 @@ export async function checkWithdrawalRateLimit(ip: string): Promise<boolean> {
     return false;
   }
 }
+
+// Newsletter signups (/api/emails): generous for people behind one shared address, tight
+// enough that a script can't pour addresses into the list.
+const newsletterLimiter = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(10, '1 h'),
+      prefix: 'ratelimit:newsletter:hour',
+    })
+  : null;
+
+/** True when this IP has signed up too often. Fails open like the others. */
+export async function checkNewsletterRateLimit(ip: string): Promise<boolean> {
+  if (!newsletterLimiter) return false;
+  try {
+    const result = await newsletterLimiter.limit(ip);
+    return !result.success;
+  } catch (error) {
+    console.error('Newsletter rate limit check failed:', error);
+    return false;
+  }
+}

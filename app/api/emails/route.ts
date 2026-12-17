@@ -3,14 +3,34 @@ import { Resend } from 'resend';
 import { prisma } from '@/lib/prisma';
 import { normalizeEmail } from '@/lib/resendContacts';
 import { EMAIL_PATTERN } from '@/lib/emailCapture';
+import { checkNewsletterRateLimit, getClientIp } from '@/lib/rateLimit';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+// Newsletter signup: the popup (EmailModal) and the product page block (NewsletterDiscount).
+// Both show the subscriber code after a success, and the reply is the same whether or not the
+// address was already subscribed, so it can't be used to find out who is on the list.
 export async function POST(request: Request) {
-  const { email: rawEmail } = await request.json();
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+  }
+
+  // Honeypot: a field people never see. Anything in it came from a bot: answer as if it
+  // worked and save nothing.
+  if (typeof body.website === 'string' && body.website.trim() !== '') {
+    return NextResponse.json({ success: true });
+  }
+
+  if (await checkNewsletterRateLimit(getClientIp(request))) {
+    return NextResponse.json({ error: 'Too many attempts.' }, { status: 429 });
+  }
+
   // Resend treats "Ana@x.com" and "ana@x.com" as different contacts, so always store
   // the trimmed lowercase form to stop new duplicate contacts being created.
-  const email = typeof rawEmail === 'string' ? normalizeEmail(rawEmail) : rawEmail;
+  const email = typeof body.email === 'string' ? normalizeEmail(body.email) : '';
 
   if (!email || !EMAIL_PATTERN.test(email)) {
     return NextResponse.json({ error: 'Invalid email.' }, { status: 400 });

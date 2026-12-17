@@ -1,7 +1,7 @@
 import { Resend } from 'resend';
 import type { ExtraOrderLine } from '@/lib/testers';
 import { COMPANY, companyAddressLine } from '@/lib/company';
-import { RETURNS_PATH, WITHDRAWAL_PATH } from '@/lib/returnPolicy';
+import { RETURNS_PATH, WITHDRAWAL_DAYS, WITHDRAWAL_PATH } from '@/lib/returnPolicy';
 import { absoluteUrl } from '@/lib/urls';
 import {
   companyDetails,
@@ -16,6 +16,33 @@ import {
 const COMPANY_LINE = `${COMPANY.legalName} &nbsp;&middot;&nbsp; ${companyAddressLine() ?? ''}`;
 
 const resend = new Resend(process.env.RESEND_API_KEY);
+
+/*
+ * Header logo of the black-header emails (order confirmation, abandoned cart 1 and 2,
+ * loyalty code). The image is a 360x230 copy of public/Pluteo_logo_white_on_black.png
+ * cropped to the logo, shown at half size for sharp retina screens. Its background is
+ * #231F20, so the header cell uses exactly that colour and no edge shows. The
+ * linear-gradient repeats the colour as a background image, which Gmail's dark mode
+ * leaves alone, so the cell and the picture stay the same colour there too.
+ */
+const EMAIL_HEADER_BG = '#231F20';
+const EMAIL_LOGO_URL = 'https://www.pluteo.shop/Pluteo_logo_white_on_black_email.png';
+
+function headerCellAttrs(padding: string): string {
+  return `bgcolor="${EMAIL_HEADER_BG}" style="background-color:${EMAIL_HEADER_BG};background-image:linear-gradient(${EMAIL_HEADER_BG},${EMAIL_HEADER_BG});padding:${padding};text-align:center;"`;
+}
+
+function headerLogo(marginBottom = 0): string {
+  return `<img src="${EMAIL_LOGO_URL}" alt="Pluteo" width="180" height="115" style="display:block;margin:0 auto ${marginBottom}px auto;width:180px;height:115px;border:0;outline:none;text-decoration:none;" />`;
+}
+
+/**
+ * true: the order confirmation carries the full notice on the right of withdrawal and the
+ * NN 105/2026 sample form (withdrawalNoticeHtml). false (default): only links to /povrat
+ * and /raskid plus the company details. Set the env var EMAIL_FULL_WITHDRAWAL_NOTICE=true
+ * (and redeploy) to bring the full text back.
+ */
+const EMAIL_FULL_WITHDRAWAL_NOTICE = process.env.EMAIL_FULL_WITHDRAWAL_NOTICE === 'true';
 
 // Shared shell for the two abandoned-cart emails — same visual language as the
 // order confirmation email (dark header bar, Montserrat, black/gray palette,
@@ -42,8 +69,8 @@ function abandonedCartEmailShell(opts: {
 
           <!-- Header -->
           <tr>
-            <td style="background-color:#111111;padding:28px 32px 30px 32px;text-align:center;">
-              <p style="margin:0;font-size:13px;font-weight:300;letter-spacing:7px;color:rgba(255,255,255,0.9);text-transform:uppercase;">PLUTEO</p>
+            <td ${headerCellAttrs('24px 32px 24px 32px')}>
+              ${headerLogo()}
             </td>
           </tr>
 
@@ -274,8 +301,8 @@ export function buildLoyaltyEmail(vars: LoyaltyEmailVars): { subject: string; ht
 
           <!-- Header -->
           <tr>
-            <td style="background-color:#111111;padding:32px 32px 32px 32px;text-align:center;">
-              <p style="margin:0;font-size:14px;font-weight:300;letter-spacing:7px;color:rgba(255,255,255,0.9);text-transform:uppercase;">PLUTEO</p>
+            <td ${headerCellAttrs('24px 32px 24px 32px')}>
+              ${headerLogo()}
             </td>
           </tr>
 
@@ -445,13 +472,66 @@ function withdrawalNoticeHtml(hr: boolean, orderNumber: string): string {
               </table>`;
 }
 
+/**
+ * The default withdrawal block of the order confirmation: one sentence, links to the full
+ * notice and form (/povrat) and to the withdrawal function (/raskid, order number filled in),
+ * and the company details. See EMAIL_FULL_WITHDRAWAL_NOTICE for the full text.
+ */
+function withdrawalLinksHtml(hr: boolean, orderNumber: string): string {
+  const withdrawalUrl = `${absoluteUrl(WITHDRAWAL_PATH)}?narudzba=${encodeURIComponent(orderNumber)}`;
+  const text = 'font-size:12px;color:#666666;line-height:1.7;font-weight:300;';
+  const link = (href: string, label: string) =>
+    `<a href="${escapeHtml(href)}" style="color:#111111;">${escapeHtml(label)}</a>`;
+  const inline = (parts: Inline[]) =>
+    parts
+      .map((part) =>
+        typeof part === 'string'
+          ? escapeHtml(part)
+          : link(part.href.startsWith('/') ? absoluteUrl(part.href) : part.href, part.text)
+      )
+      .join('');
+  const details = companyDetails(hr);
+
+  return `
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:32px;">
+                <tr>
+                  <td style="border-top:1px solid #E5E5E5;padding:24px 0 0 0;">
+                    <p style="margin:0 0 8px 0;font-size:10px;font-weight:500;color:#111111;letter-spacing:2px;text-transform:uppercase;">${hr ? 'Pravo na raskid ugovora' : 'Right of withdrawal'}</p>
+                    <p style="margin:0 0 8px 0;${text}">${escapeHtml(
+                      hr
+                        ? `Ugovor možete jednostrano raskinuti u roku od ${WITHDRAWAL_DAYS} dana od primitka robe, bez navođenja razloga.`
+                        : `You may withdraw from the contract within ${WITHDRAWAL_DAYS} days of receiving the goods, without giving any reason.`
+                    )}</p>
+                    <p style="margin:0 0 16px 0;font-size:12px;line-height:1.8;">${link(
+                      absoluteUrl(RETURNS_PATH),
+                      hr
+                        ? 'Obavijest o pravu na jednostrani raskid ugovora, upute za povrat i obrazac'
+                        : 'Information on the right of withdrawal, return instructions and form'
+                    )} &nbsp;&middot;&nbsp; ${link(withdrawalUrl, hr ? 'Raskid ugovora' : 'Withdraw from contract')}</p>
+                    <p style="margin:0 0 4px 0;font-size:10px;font-weight:500;color:#111111;letter-spacing:1.5px;text-transform:uppercase;">${escapeHtml(details.title)}</p>
+                    <p style="margin:0;${text}">${details.lines.map(inline).join('<br />')}</p>
+                  </td>
+                </tr>
+              </table>`;
+}
+
+/** The product fields of an order line (Order.items JSON) that the order emails show. */
+interface OrderEmailProduct {
+  name: string;
+  price: number;
+  discountAmount: number;
+  concentration: string;
+  size: number | string;
+  brand: { name: string };
+}
+
 export async function sendOrderConfirmation(orderData: {
   orderNumber: string;
   customerEmail: string;
   customerName: string;
   customerPhone?: string | null;
-  items: any[];
-  testerItem?: any | null;
+  items: { quantity: number; product: OrderEmailProduct }[];
+  testerItem?: { product: OrderEmailProduct } | null;
   /** Paid testers and sets (Order.extraItems). */
   extraItems?: ExtraOrderLine[];
   total: number;
@@ -554,8 +634,8 @@ export async function sendOrderConfirmation(orderData: {
 
           <!-- Header -->
           <tr>
-            <td style="background-color:#111111;padding:32px 32px 36px 32px;text-align:center;">
-              <p style="margin:0 0 20px 0;font-size:14px;font-weight:300;letter-spacing:7px;color:rgba(255,255,255,0.9);text-transform:uppercase;">PLUTEO</p>
+            <td ${headerCellAttrs('24px 32px 36px 32px')}>
+              ${headerLogo(20)}
               <table width="24" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 20px auto;"><tr><td style="height:1px;background:rgba(255,255,255,0.2);font-size:0;line-height:0;">&nbsp;</td></tr></table>
               <p style="margin:0 0 8px 0;font-size:9px;font-weight:400;letter-spacing:3px;color:rgba(255,255,255,0.4);text-transform:uppercase;">${txt.headerSub}</p>
               <h1 style="margin:0;color:rgba(255,255,255,0.9);font-size:16px;font-weight:300;letter-spacing:2px;text-transform:uppercase;">${txt.headerTitle}</h1>
@@ -715,9 +795,13 @@ export async function sendOrderConfirmation(orderData: {
                 </tr>
               </table>
 
-              <!-- Right of withdrawal (ZZP, NN 105/2026): the full notice and the sample form -->
+              <!-- Right of withdrawal (ZZP): links to /povrat and /raskid, or the full notice (EMAIL_FULL_WITHDRAWAL_NOTICE) -->
               <div style="height:32px;line-height:32px;font-size:0;">&nbsp;</div>
-              ${withdrawalNoticeHtml(isHr, orderData.orderNumber)}
+              ${
+                EMAIL_FULL_WITHDRAWAL_NOTICE
+                  ? withdrawalNoticeHtml(isHr, orderData.orderNumber)
+                  : withdrawalLinksHtml(isHr, orderData.orderNumber)
+              }
 
             </td>
           </tr>

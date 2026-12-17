@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '@/lib/languageContext';
-import { captureEmail } from '@/lib/emailCapture';
+import { captureEmail, dismissPopup, popupAnswered, type CaptureResult } from '@/lib/emailCapture';
+import { NEWSLETTER_PROMO_CODE } from '@/lib/newsletterPromo';
 import { track } from '@/lib/analytics';
 import styles from '@/styles/emailmodal.module.css';
 
@@ -11,14 +12,16 @@ export default function EmailModal() {
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  // Honeypot: hidden from people, filled in by bots (see /api/emails).
+  const [website, setWebsite] = useState('');
   // A cold database can make the signup take a few seconds; people clicked NASTAVI again
   // and every click sent (and counted) another signup. One request at a time.
   const inFlight = useRef(false);
   const { t } = useLanguage();
 
   useEffect(() => {
-    const captured = localStorage.getItem('email_captured');
-    if (!captured) {
+    if (!popupAnswered()) {
       const timer = setTimeout(() => setVisible(true), 800);
       return () => clearTimeout(timer);
     }
@@ -29,23 +32,35 @@ export default function EmailModal() {
     if (!email || inFlight.current) return;
     inFlight.current = true;
     setSending(true);
+    setError('');
 
-    let accepted: boolean;
+    let result: CaptureResult;
     try {
-      accepted = await captureEmail(email);
+      result = await captureEmail(email, website);
     } catch {
-      // Network dropped: keep the form open so the address can be sent again.
-      inFlight.current = false;
-      setSending(false);
+      result = 'error';
+    }
+    inFlight.current = false;
+    setSending(false);
+
+    if (result !== 'ok') {
+      // Keep the form open so the address can be corrected or sent again.
+      setError(
+        result === 'invalid'
+          ? t.product.newsletterInvalid
+          : result === 'limited'
+            ? t.product.newsletterLimited
+            : t.product.newsletterError
+      );
       return;
     }
     // Counted once, and only when the server has saved the address.
-    if (accepted) track('newsletter_signup', { source: 'popup' });
+    track('newsletter_signup', { source: 'popup' });
     setSubmitted(true);
   }
 
   function handleDismiss() {
-    localStorage.setItem('email_captured', 'dismissed');
+    dismissPopup();
     setVisible(false);
   }
 
@@ -60,7 +75,7 @@ export default function EmailModal() {
           <div className={styles.thankYouWrap}>
             <p className={styles.thankYou}>{t.emailModal.thankYou}</p>
             <p className={styles.codeLabel}>{t.emailModal.codeLabel}</p>
-            <p className={styles.promoCode}>PLUTEO15</p>
+            <p className={styles.promoCode}>{NEWSLETTER_PROMO_CODE}</p>
           </div>
         ) : (
           <>
@@ -76,10 +91,25 @@ export default function EmailModal() {
                 onChange={(e) => setEmail(e.target.value)}
                 className={styles.input}
               />
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }}
+              />
               <button type="submit" className={styles.submitBtn} disabled={sending} aria-busy={sending}>
                 {sending ? '…' : t.emailModal.submit}
               </button>
             </form>
+            {error && (
+              <p className={styles.subtext} role="alert">
+                {error}
+              </p>
+            )}
             <button className={styles.skipBtn} onClick={handleDismiss}>
               {t.emailModal.noThanks}
             </button>

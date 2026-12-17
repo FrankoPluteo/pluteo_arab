@@ -334,6 +334,91 @@
   color: #555555;
 }
 
+/* Product page newsletter signup (components/NewsletterDiscount.tsx) */
+.newsletterBlock {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.newsletterTitle {
+  margin: 0;
+  font-size: 13px;
+  color: #111111;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.newsletterForm {
+  position: relative;
+  display: flex;
+  gap: 8px;
+}
+
+.newsletterInput {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #DDDDDD;
+  background: #FFFFFF;
+  font-family: inherit;
+  /* 16px stops iOS Safari zooming in when the field is tapped */
+  font-size: 16px;
+  color: #111111;
+  border-radius: 0;
+}
+
+.newsletterInput:focus {
+  outline: none;
+  border-color: #111111;
+}
+
+.newsletterButton {
+  flex-shrink: 0;
+  padding: 10px 16px;
+  background: #111111;
+  color: #FFFFFF;
+  border: 1px solid #111111;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.newsletterButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.newsletterHoneypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.newsletterError {
+  margin: 0;
+  font-size: 12px;
+  color: #B00020;
+}
+
+.newsletterConsent {
+  margin: 0;
+  font-size: 11px;
+  color: #777777;
+  line-height: 1.5;
+}
+
+.newsletterConsent a {
+  color: #555555;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .addToCartButton {
   width: 100%;
   padding: 16px;

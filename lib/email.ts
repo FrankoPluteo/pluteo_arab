@@ -1,5 +1,19 @@
 import { Resend } from 'resend';
 import type { ExtraOrderLine } from '@/lib/testers';
+import { COMPANY, companyAddressLine } from '@/lib/company';
+import { RETURNS_PATH, WITHDRAWAL_PATH } from '@/lib/returnPolicy';
+import { absoluteUrl } from '@/lib/urls';
+import {
+  companyDetails,
+  noticeLead,
+  noticeSections,
+  sampleForm,
+  type Block,
+  type Inline,
+} from '@/lib/withdrawalNotice';
+
+/** Company name and registered address for email footers (lib/company.ts). */
+const COMPANY_LINE = `${COMPANY.legalName} &nbsp;&middot;&nbsp; ${companyAddressLine() ?? ''}`;
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -50,7 +64,7 @@ function abandonedCartEmailShell(opts: {
                 height="15"
                 style="display:block;margin:0 auto 12px auto;opacity:0.25;"
               />
-              <p style="margin:0 0 10px 0;font-size:9px;color:#BBBBBB;letter-spacing:0.5px;">Vonta Grupa d.o.o &nbsp;&middot;&nbsp; Dre&#382;nik 6, 10257 Zagreb</p>
+              <p style="margin:0 0 10px 0;font-size:9px;color:#BBBBBB;letter-spacing:0.5px;">${COMPANY_LINE}</p>
               ${opts.footerExtraHtml ?? ''}
             </td>
           </tr>
@@ -306,7 +320,7 @@ export function buildLoyaltyEmail(vars: LoyaltyEmailVars): { subject: string; ht
                 height="17"
                 style="display:block;margin:0 auto 12px auto;opacity:0.25;"
               />
-              <p style="margin:0 0 4px 0;font-size:10px;color:#AAAAAA;letter-spacing:0.5px;">Vonta Grupa d.o.o &nbsp;&middot;&nbsp; Dre&#382;nik 6, 10257 Zagreb &nbsp;&middot;&nbsp; OIB: 87510848203</p>
+              <p style="margin:0 0 4px 0;font-size:10px;color:#AAAAAA;letter-spacing:0.5px;">${COMPANY_LINE} &nbsp;&middot;&nbsp; OIB: 87510848203</p>
               <p style="margin:0 0 12px 0;font-size:10px;color:#AAAAAA;letter-spacing:0.5px;">IBAN: HR5524020061101312303</p>
               <p style="margin:0 0 12px 0;font-size:10px;color:#AAAAAA;">&copy; ${year} Pluteo &nbsp;&middot;&nbsp; <a href="https://pluteo.shop" style="color:#AAAAAA;text-decoration:none;">pluteo.shop</a></p>
               <p style="margin:0;font-size:10px;color:#AAAAAA;">Ne želiš više primati ponude i novosti? <a href="${escapeHtml(vars.unsubscribeLink)}" style="color:#AAAAAA;text-decoration:underline;">Odjavi se ovdje</a>.</p>
@@ -372,6 +386,63 @@ export async function sendLoyaltyEmail(
     console.error('Failed to send loyalty email:', error);
     return { success: false as const, error };
   }
+}
+
+/**
+ * The full notice on the right of withdrawal and the sample form (NN 105/2026, Prilog I), for
+ * the order confirmation: the same text as /povrat (lib/withdrawalNotice.ts), so the customer
+ * has it on a durable medium. Links to the withdrawal function carry the order number.
+ */
+function withdrawalNoticeHtml(hr: boolean, orderNumber: string): string {
+  const withdrawalUrl = `${absoluteUrl(WITHDRAWAL_PATH)}?narudzba=${encodeURIComponent(orderNumber)}`;
+  const href = (target: string) =>
+    target === WITHDRAWAL_PATH ? withdrawalUrl : target.startsWith('/') ? absoluteUrl(target) : target;
+  const inline = (parts: Inline[]) =>
+    parts
+      .map((part) =>
+        typeof part === 'string'
+          ? escapeHtml(part)
+          : `<a href="${escapeHtml(href(part.href))}" style="color:#111111;">${escapeHtml(part.text)}</a>`
+      )
+      .join('');
+  const text = 'font-size:12px;color:#666666;line-height:1.7;font-weight:300;';
+  const block = (b: Block) =>
+    b.kind === 'p'
+      ? `<p style="margin:0 0 8px 0;${text}">${inline(b.parts)}</p>`
+      : `<ul style="margin:0 0 8px 0;padding-left:18px;${text}">${b.items
+          .map((item) => `<li style="margin:0 0 4px 0;">${inline(item)}</li>`)
+          .join('')}</ul>`;
+  const heading = (title: string) =>
+    `<p style="margin:18px 0 6px 0;font-size:10px;font-weight:500;color:#111111;letter-spacing:1.5px;text-transform:uppercase;">${escapeHtml(title)}</p>`;
+
+  const details = companyDetails(hr);
+  const form = sampleForm(hr);
+
+  return `
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:32px;">
+                <tr>
+                  <td style="border-top:1px solid #E5E5E5;padding:24px 0 0 0;">
+                    <p style="margin:0 0 8px 0;font-size:11px;font-weight:500;color:#111111;letter-spacing:2px;text-transform:uppercase;">${hr ? 'Obavijest o pravu na jednostrani raskid ugovora' : 'Information on the right of withdrawal'}</p>
+                    <p style="margin:0 0 12px 0;${text}">${escapeHtml(noticeLead(hr))}</p>
+                    <p style="margin:0 0 4px 0;font-size:12px;line-height:1.8;"><a href="${escapeHtml(withdrawalUrl)}" style="color:#111111;">${hr ? 'Raskid ugovora' : 'Withdraw from contract'}</a> &nbsp;&middot;&nbsp; <a href="${escapeHtml(absoluteUrl(RETURNS_PATH))}" style="color:#111111;">${hr ? 'Povrat robe i raskid ugovora' : 'Returns and withdrawal'}</a></p>
+                    ${noticeSections(hr)
+                      .map((section) => heading(section.title) + section.blocks.map(block).join(''))
+                      .join('')}
+                    ${heading(details.title)}
+                    <p style="margin:0 0 8px 0;${text}">${details.lines.map(inline).join('<br />')}</p>
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:18px;border:1px solid #E5E5E5;">
+                      <tr>
+                        <td style="padding:16px 18px;">
+                          <p style="margin:0 0 4px 0;font-size:10px;font-weight:500;color:#111111;letter-spacing:1.5px;text-transform:uppercase;">${escapeHtml(form.title)}</p>
+                          <p style="margin:0 0 10px 0;${text}"><em>${escapeHtml(form.note)}</em></p>
+                          <p style="margin:0 0 10px 0;${text}">${escapeHtml(form.recipient)}</p>
+                          ${form.lines.map((line) => `<p style="margin:0 0 8px 0;${text}">${escapeHtml(line)}</p>`).join('')}
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>`;
 }
 
 export async function sendOrderConfirmation(orderData: {
@@ -644,6 +715,10 @@ export async function sendOrderConfirmation(orderData: {
                 </tr>
               </table>
 
+              <!-- Right of withdrawal (ZZP, NN 105/2026): the full notice and the sample form -->
+              <div style="height:32px;line-height:32px;font-size:0;">&nbsp;</div>
+              ${withdrawalNoticeHtml(isHr, orderData.orderNumber)}
+
             </td>
           </tr>
 
@@ -657,7 +732,7 @@ export async function sendOrderConfirmation(orderData: {
                 height="17"
                 style="display:block;margin:0 auto 12px auto;opacity:0.25;"
               />
-              <p style="margin:0 0 4px 0;font-size:10px;color:#AAAAAA;letter-spacing:0.5px;">Vonta Grupa d.o.o &nbsp;&middot;&nbsp; Dre&#382;nik 6, 10257 Zagreb &nbsp;&middot;&nbsp; OIB: 87510848203</p>
+              <p style="margin:0 0 4px 0;font-size:10px;color:#AAAAAA;letter-spacing:0.5px;">${COMPANY_LINE} &nbsp;&middot;&nbsp; OIB: 87510848203</p>
               <p style="margin:0 0 12px 0;font-size:10px;color:#AAAAAA;letter-spacing:0.5px;">IBAN: HR5524020061101312303</p>
               <p style="margin:0;font-size:10px;color:#AAAAAA;">&copy; 2026 Pluteo &nbsp;&middot;&nbsp; <a href="https://pluteo.shop" style="color:#AAAAAA;text-decoration:none;">pluteo.shop</a></p>
             </td>
@@ -869,7 +944,7 @@ export async function sendFirst50Newsletter(to: string) {
                 height="17"
                 style="display:block;margin:0 auto 12px auto;opacity:0.35;"
               />
-              <p style="margin:0 0 4px 0;font-size:10px;color:#c0afab;letter-spacing:0.5px;">Vonta Grupa d.o.o &nbsp;&middot;&nbsp; Dre&#382;nik 6, 10257 Zagreb &nbsp;&middot;&nbsp; OIB: 87510848203</p>
+              <p style="margin:0 0 4px 0;font-size:10px;color:#c0afab;letter-spacing:0.5px;">${COMPANY_LINE} &nbsp;&middot;&nbsp; OIB: 87510848203</p>
               <p style="margin:0 0 12px 0;font-size:10px;color:#c0afab;letter-spacing:0.5px;">IBAN: HR5524020061101312303</p>
               <p style="margin:0;font-size:10px;color:#cbbfbc;">&copy; 2026 Pluteo &nbsp;&middot;&nbsp; <a href="https://pluteo.shop" style="color:#cbbfbc;text-decoration:none;">pluteo.shop</a></p>
             </td>

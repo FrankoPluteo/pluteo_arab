@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import type { Season } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { SHOW_REVIEWS } from '@/lib/reviews';
+import { merchantReturnPolicyJsonLd } from '@/lib/returnPolicy';
 import { getCatalog } from '@/lib/catalog';
 import { ORGANIZATION_ID } from '@/lib/company';
 import { BOXNOW_SHIPPING_COST, FREE_SHIPPING_THRESHOLD, GLS_SHIPPING_COST } from '@/lib/shipping';
@@ -150,8 +151,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         shippingOption(GLS_SHIPPING_COST, 'GLS dostava na adresu'),
         shippingOption(boxNowRate, 'BOX NOW paketomat'),
       ],
-      // TODO(owner): hasMerchantReturnPolicy once the return policy is confirmed
-      // (SEO-AUDIT.md, question 6). Left out rather than guessed.
+      hasMerchantReturnPolicy: merchantReturnPolicyJsonLd(),
     },
     additionalProperty: [
       { '@type': 'PropertyValue', name: 'Koncentracija', value: product.concentration },

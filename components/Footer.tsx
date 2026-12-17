@@ -6,7 +6,8 @@ import styles from '@/styles/footer.module.css';
 import logoicon from '../public/pluteo_logo_short_white.svg';
 import { useLanguage } from '@/lib/languageContext';
 import { openConsentSettings } from '@/lib/consent';
-import { COMPANY } from '@/lib/company';
+import { COMPANY, companyAddressLine, telHref } from '@/lib/company';
+import { RETURNS_PATH, WITHDRAWAL_PATH } from '@/lib/returnPolicy';
 import { SHOP_BRANDS } from '@/lib/shopBrands';
 import { brandPath, genderPath } from '@/lib/urls';
 
@@ -67,17 +68,30 @@ export default function Footer() {
           <nav className={styles.footerNav}>
             <Link href="/contact">{t.footer.helpAndSupport}</Link>
             <Link href="/legal">{t.footer.legalAndShipping}</Link>
+            <Link href={RETURNS_PATH}>{t.footer.returns}</Link>
+            {/* The withdrawal function must be easy to find (čl. 81.a ZZP): linked on every page */}
+            <Link href={WITHDRAWAL_PATH}>{t.footer.withdrawal}</Link>
             <Link href="/privatnost">{t.footer.privacy}</Link>
             <button type="button" className={styles.footerButton} onClick={openConsentSettings}>
               {t.footer.cookieSettings}
             </button>
-            <span>Email: pluteoinfo@gmail.com</span>
+            <span>Email: {COMPANY.email}</span>
+            {COMPANY.phone && (
+              <a href={telHref(COMPANY.phone)}>
+                {t.footer.phone}: {COMPANY.phone}
+              </a>
+            )}
           </nav>
         </div>
       </div>
 
       <div className={styles.footerBottom}>
         <p>&copy; {new Date().getFullYear()} Pluteo. {t.footer.allRightsReserved}</p>
+        <p className={styles.footerCompany}>
+          {COMPANY.legalName}
+          {companyAddressLine() && ` · ${companyAddressLine()}`}
+          {COMPANY.oib && ` · OIB: ${COMPANY.oib}`}
+        </p>
       </div>
     </footer>
   );

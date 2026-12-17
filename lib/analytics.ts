@@ -83,6 +83,32 @@ function dropIgnoredPaths(event: CaptureResult | null): CaptureResult | null {
   return IGNORED_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)) ? null : event;
 }
 
+/**
+ * Errors thrown by browsers and in-app browsers, not by our code, that made up most of
+ * PostHog's error list (Nov–Dec 2026):
+ *   - Facebook/Instagram's Android in-app browser: "Error invoking postMessage: Java object is gone"
+ *   - crypto wallet extensions (Brave): anything touching window.ethereum
+ *   - "Script error." with no stack: a cross-origin script, the browser hides the details
+ */
+const BROWSER_NOISE: ((message: string, hasStack: boolean) => boolean)[] = [
+  (message) => message.includes('Java object is gone'),
+  (message) => message.includes('window.ethereum'),
+  (message, hasStack) => message.trim() === 'Script error.' && !hasStack,
+];
+
+type ExceptionEntry = { value?: unknown; stacktrace?: { frames?: unknown[] } | null };
+
+function dropBrowserNoise(event: CaptureResult | null): CaptureResult | null {
+  if (event?.event !== '$exception') return event;
+  const list = event.properties?.$exception_list as ExceptionEntry[] | undefined;
+  // The first entry is the error that was thrown (the rest are its causes).
+  const top = Array.isArray(list) ? list[0] : undefined;
+  if (!top || typeof top.value !== 'string') return event;
+  const message = top.value;
+  const hasStack = (top.stacktrace?.frames?.length ?? 0) > 0;
+  return BROWSER_NOISE.some((isNoise) => isNoise(message, hasStack)) ? null : event;
+}
+
 /** Removes whatever PostHog stored while consent was granted (ph_<key>_posthog and friends). */
 function clearStoredIds() {
   for (const storage of [localStorage, sessionStorage]) {
@@ -134,7 +160,7 @@ export function initAnalytics() {
       maskAllInputs: true,
       // Elements with the ph-mask class have their text masked as well (rrweb's maskTextClass).
     },
-    before_send: dropIgnoredPaths,
+    before_send: [dropIgnoredPaths, dropBrowserNoise],
     // Super properties are registered only once PostHog is up, under whichever
     // persistence the consent choice above picked.
     loaded: () => {

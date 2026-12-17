@@ -106,7 +106,7 @@ export async function POST(request: Request) {
         }
 
         return { expiresAt: expiresAt.getTime() };
-      }), 'cart-reserve');
+      }), 'cart-reserve', { retryClosedConnection: false });
 
       return NextResponse.json({ success: true, expiresAt: result.expiresAt });
     } else {
@@ -136,7 +136,7 @@ export async function POST(request: Request) {
             data: { quantity: newQty },
           });
         }
-      }), 'cart-reserve');
+      }), 'cart-reserve', { retryClosedConnection: false });
 
       return NextResponse.json({ success: true });
     }

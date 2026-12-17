@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 import SetsContent from './SetsContent';
 
 // Cached like /testeri, refreshed right away after an admin edit.
-export const revalidate = 60;
+export const revalidate = 900;
 
 const TITLE = 'Discovery setovi - 5 testera parfema od 5 ml';
 const DESCRIPTION =

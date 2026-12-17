@@ -30,9 +30,10 @@ interface ProductPageProps {
 }
 
 // Product pages are rendered on the first visit and then served from cache, refreshed at
-// most once a minute (like the home and gift pages), instead of querying the database on
-// every view. Stock and price are checked again at add to cart and at checkout.
-export const revalidate = 60;
+// most every 15 minutes (lib/storefrontCache.ts; like the home and gift pages) and right away
+// after an admin edit, instead of querying the database on every view. Stock and price are
+// checked again at add to cart and at checkout.
+export const revalidate = 900;
 
 // No pages are built ahead; each product page is cached after its first visit.
 export async function generateStaticParams() {

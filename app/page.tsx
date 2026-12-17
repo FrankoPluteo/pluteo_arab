@@ -5,7 +5,9 @@ import { pageMetadata } from '@/lib/seo';
 import { toCardProduct } from '@/lib/cardProduct';
 import HomeContent from './HomeContent';
 
-export const revalidate = 60;
+// 15 minutes, as in lib/storefrontCache.ts (a literal: Next reads it at build time). Admin
+// edits refresh this page right away (revalidateStorefront).
+export const revalidate = 900;
 
 // The home page targets the shop's name plus the main term; /products takes the buying
 // queries (prices, ordering online), so the two don't compete for the same searches.

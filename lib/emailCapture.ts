@@ -53,11 +53,15 @@ export type CaptureResult = 'ok' | 'invalid' | 'limited' | 'error';
  * Posts the address. `website` is the hidden honeypot field: people leave it empty.
  * Throws only when the network fails, so the caller can let the person send again.
  */
-export async function captureEmail(email: string, website = ''): Promise<CaptureResult> {
+export async function captureEmail(
+  email: string,
+  source: 'popup' | 'product_page',
+  website = ''
+): Promise<CaptureResult> {
   const res = await fetch('/api/emails', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, website }),
+    body: JSON.stringify({ email, source, website }),
   });
 
   if (res.ok) {

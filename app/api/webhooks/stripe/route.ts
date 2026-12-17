@@ -5,6 +5,7 @@ import { sendInternalAlert, sendOrderConfirmation } from '@/lib/email';
 import { createBoxNowDeliveryRequest } from '@/lib/boxnow';
 import { releaseCartReservations, safelyDecrementStock } from '@/lib/cartReservation';
 import { addBuyerToKupci } from '@/lib/resendContacts';
+import { recordPurchase } from '@/lib/subscribers';
 import { captureServerEvent } from '@/lib/posthogServer';
 import { parseExtraItems } from '@/lib/testers';
 
@@ -75,8 +76,10 @@ export async function POST(request: Request) {
             }
           });
 
-          // Put the buyer in the Resend "Kupci" segment (creating the contact if needed).
-          // Background + fully caught: a Resend failure must never affect the order or webhook.
+          // Put the buyer in the Resend "Kupci" segment (creating the contact if needed) and in
+          // "Newsletter" unless they ticked the opt-out or unsubscribed earlier (a purchase
+          // never resubscribes anyone). Background + fully caught: a Resend failure must
+          // never affect the order or webhook.
           after(async () => {
             try {
               const outcome = await addBuyerToKupci({
@@ -85,6 +88,7 @@ export async function POST(request: Request) {
                 optOut: order.newsletterOptOut,
               });
               console.log(`Kupci sync for order ${order.orderNumber}:`, outcome);
+              await recordPurchase(order.customerEmail, outcome.newsletter);
             } catch (kupciError) {
               console.error(`Kupci sync failed for order ${order.orderNumber}:`, kupciError);
               const message = kupciError instanceof Error ? kupciError.message : String(kupciError);

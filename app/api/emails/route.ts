@@ -1,11 +1,8 @@
-import { NextResponse } from 'next/server';
-import { Resend } from 'resend';
-import { prisma } from '@/lib/prisma';
-import { normalizeEmail } from '@/lib/resendContacts';
+import { NextResponse, after } from 'next/server';
+import { normalizeEmail, subscribeToNewsletter } from '@/lib/resendContacts';
 import { EMAIL_PATTERN } from '@/lib/emailCapture';
 import { checkNewsletterRateLimit, getClientIp } from '@/lib/rateLimit';
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+import { SIGNUP_SOURCES, markSynced, recordSignup, reportSyncFailure, type SignupSource } from '@/lib/subscribers';
 
 // Newsletter signup: the popup (EmailModal) and the product page block (NewsletterDiscount).
 // Both show the subscriber code after a success, and the reply is the same whether or not the
@@ -36,28 +33,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid email.' }, { status: 400 });
   }
 
-  const record = await prisma.emailCapture.upsert({
-    where: { email },
-    update: {},
-    create: { email },
-  });
+  const source: SignupSource = SIGNUP_SOURCES.includes(body.source as SignupSource)
+    ? (body.source as SignupSource)
+    : 'popup';
 
-  // Fire-and-forget — a Resend failure must never break the user-facing response.
-  // Run exactly once per email: skip if welcomeEmailSentAt is already set.
-  if (!record.welcomeEmailSentAt) {
-    if (process.env.RESEND_AUDIENCE_ID) {
-      resend.contacts
-        .create({ email, audienceId: process.env.RESEND_AUDIENCE_ID })
-        .catch((err) => console.error('Resend audience add error:', err));
+  await recordSignup(email, source);
+
+  // Every explicit signup is synced, not only the first: it is fresh consent, so it also
+  // lifts an earlier unsubscribe. In the background so the visitor never waits on Resend,
+  // and every failure is logged, stored on the row and alerted (it used to fail silently).
+  after(async () => {
+    try {
+      const outcome = await subscribeToNewsletter(email);
+      await markSynced(email);
+      if (outcome === 'resubscribed') console.log(`[resend-sync] ${source} signup resubscribed ${email}`);
+    } catch (error) {
+      await reportSyncFailure(`newsletter signup (${source})`, email, error);
     }
-
-    prisma.emailCapture
-      .update({
-        where: { email },
-        data: { welcomeEmailSentAt: new Date() },
-      })
-      .catch((err) => console.error('EmailCapture update error:', err));
-  }
+  });
 
   return NextResponse.json({ success: true });
 }

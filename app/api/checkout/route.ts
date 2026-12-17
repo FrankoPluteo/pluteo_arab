@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { stripe } from '@/lib/stripe';
 import { prisma } from '@/lib/prisma';
 import { calculateShipping, isFreeShippingEligible, isCountryAllowed, ShippingMethod } from '@/lib/shipping';
@@ -7,6 +7,8 @@ import { CHECKOUT_HOLD_MINUTES, ensureCartReservations, parseCartLines } from '@
 import { codeLookupCandidates, normalizeCode } from '@/lib/promoCode';
 import { extraStripeLineItems, priceExtras } from '@/lib/testerData';
 import { extraLinesTotal } from '@/lib/testers';
+import { unsubscribeContact } from '@/lib/resendContacts';
+import { recordCheckout, reportSyncFailure } from '@/lib/subscribers';
 
 export async function POST(request: Request) {
   try {
@@ -391,11 +393,25 @@ export async function POST(request: Request) {
     // Bug 5 fix: timesUsed is now incremented in the Stripe webhook (checkout.session.completed)
     // after payment is confirmed, so abandoned checkouts no longer inflate the usage count.
 
-    await prisma.emailCapture.upsert({
-      where: { email: customerInfo.email },
-      update: {},
-      create: { email: customerInfo.email },
-    });
+    // Subscriber row: kept for the record, never a newsletter signup by itself. A failure
+    // here must not fail a checkout whose order and Stripe session already exist.
+    const checkoutOptOut = customerInfo.newsletterOptOut === true;
+    try {
+      await recordCheckout(customerInfo.email, checkoutOptOut);
+    } catch (subscriberError) {
+      console.error('[resend-sync] could not record the checkout email:', subscriberError);
+    }
+    // "I don't want offers" applies straight away, also to a popup subscriber who never
+    // pays. Only an existing contact is touched; the webhook handles buyers on payment.
+    if (checkoutOptOut) {
+      after(async () => {
+        try {
+          await unsubscribeContact(customerInfo.email, { createIfMissing: false });
+        } catch (error) {
+          await reportSyncFailure('checkout opt-out', customerInfo.email, error);
+        }
+      });
+    }
 
     return NextResponse.json({
       sessionId: session.id,

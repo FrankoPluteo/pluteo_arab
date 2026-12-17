@@ -740,3 +740,53 @@
 .sizeButtonComingSoon .sizePrice {
   color: #AAAAAA;
 }
+
+/* ── Loading skeleton (app/products/[id]/loading.tsx) ── */
+
+.skeleton {
+  background: #F2F2F2;
+  animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+
+.skeletonBreadcrumbs {
+  height: 12px;
+  width: 240px;
+  max-width: 100%;
+}
+
+.skeletonImage {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.skeletonLine {
+  height: 14px;
+  width: 100%;
+}
+
+.skeletonTitle {
+  height: 32px;
+  width: 75%;
+}
+
+.skeletonPrice {
+  height: 28px;
+  width: 25%;
+}
+
+.skeletonButton {
+  height: 52px;
+  width: 100%;
+}
+
+@keyframes skeletonPulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

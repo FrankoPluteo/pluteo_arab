@@ -13,8 +13,9 @@ interface PaginationProps {
 
 /**
  * Real links, not buttons: search engines follow them to every page of a listing, and
- * the pages work without JavaScript. The ends ("previous" on page 1, "next" on the last
- * page) are plain text, since there is nowhere to go.
+ * the pages work without JavaScript. An end with nowhere to go ("previous" on page 1, "next"
+ * on the last page) is hidden but keeps its space, so the page numbers don't move: shown
+ * greyed out, people kept tapping it (PostHog dead clicks).
  */
 export default function Pagination({ currentPage, totalPages, searchParams }: PaginationProps) {
   const { t } = useLanguage();
@@ -47,7 +48,7 @@ export default function Pagination({ currentPage, totalPages, searchParams }: Pa
           {t.pagination.previous}
         </Link>
       ) : (
-        <span className={`${styles.pageButton} ${styles.pageButtonDisabled}`} aria-disabled="true">
+        <span className={`${styles.pageButton} ${styles.pageButtonDisabled}`} aria-hidden="true">
           {t.pagination.previous}
         </span>
       )}
@@ -76,7 +77,7 @@ export default function Pagination({ currentPage, totalPages, searchParams }: Pa
           {t.pagination.next}
         </Link>
       ) : (
-        <span className={`${styles.pageButton} ${styles.pageButtonDisabled}`} aria-disabled="true">
+        <span className={`${styles.pageButton} ${styles.pageButtonDisabled}`} aria-hidden="true">
           {t.pagination.next}
         </span>
       )}

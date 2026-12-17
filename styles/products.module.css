@@ -93,15 +93,9 @@
 }
 
 .pageButton:disabled,
+/* An end with nowhere to go: holds its place, but can't be seen or tapped. */
 .pageButtonDisabled {
-  opacity: 0.25;
-  cursor: not-allowed;
-}
-
-.pageButtonDisabled:hover {
-  background: #ffffff;
-  color: #111111;
-  border-color: #E5E5E5;
+  visibility: hidden;
 }
 
 /* The pagination items are links now: keep them looking like the old buttons */

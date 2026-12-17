@@ -13,6 +13,7 @@ import { SEASON_SLUGS } from '@/lib/seasons';
 import { brandPath, seasonPath, shopPath } from '@/lib/urls';
 import ReviewSummary from './ReviewSummary';
 import ProductCard from './ProductCard';
+import NewsletterDiscount from './NewsletterDiscount';
 import styles from '@/styles/productdetails.module.css';
 
 interface ProductDetailClientProps {
@@ -44,17 +45,6 @@ export default function ProductDetailClient({ product, related = [], tester = nu
   const [justAdded, setJustAdded] = useState(false);
   const addedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [addError, setAddError] = useState('');
-  const [codeCopied, setCodeCopied] = useState(false);
-
-  const copyDiscountCode = async () => {
-    try {
-      await navigator.clipboard.writeText('PLUTEO10');
-      setCodeCopied(true);
-      setTimeout(() => setCodeCopied(false), 2000);
-    } catch {
-      // Clipboard unavailable — the code is still visible to copy by hand
-    }
-  };
 
   const addItem = useCart((state) => state.addItem);
   const addExtra = useCart((state) => state.addExtra);
@@ -347,14 +337,7 @@ export default function ProductDetailClient({ product, related = [], tester = nu
             )}
           </div>
 
-          <div className={styles.discountBanner}>
-            <p className={styles.discountBannerText}>
-              {t.product.promoCodeText} <strong>PLUTEO10</strong>
-            </p>
-            <button type="button" onClick={copyDiscountCode} className={styles.discountBannerCopy}>
-              {codeCopied ? t.product.codeCopied : t.product.copyCode}
-            </button>
-          </div>
+          <NewsletterDiscount />
 
           {isLowStock && !testerSelected && (
             <div className={styles.lowStock}>

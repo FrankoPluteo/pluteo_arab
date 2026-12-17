@@ -244,11 +244,22 @@ model AffiliateConversion {
   @@index([status])
 }
 
+// Newsletter subscribers. email is always stored trimmed and lowercase.
 model EmailCapture {
   id                 String    @id @default(cuid())
   email              String    @unique
   createdAt          DateTime  @default(now())
+  // Set when the address was last synced to Resend successfully (the name is historical:
+  // no welcome email is sent).
   welcomeEmailSentAt DateTime?
+  // How the address got here: popup | product_page | buyer | checkout (checkout = never paid).
+  source             String?
+  // true = may receive the newsletter, false = objected or unsubscribed, null = never asked
+  // (a checkout that was not paid).
+  marketingConsent   Boolean?
+  consentUpdatedAt   DateTime?
+  // Last Resend sync failure, cleared on the next success.
+  resendSyncError    String?
 }
 
 // 5 ml testers: one settings row (id "default"), edited in /admin/testers.

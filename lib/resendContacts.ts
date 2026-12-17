@@ -102,19 +102,45 @@ export async function listSegmentMemberEmails(segmentId: string): Promise<Set<st
   return members;
 }
 
+// The "Newsletter" segment (env name kept from when it was an audience). Members are people
+// who asked for the newsletter (popup, product page) and buyers who did not tick "I don't
+// want offers". Weekly broadcasts go to this segment.
+function newsletterSegmentId(): string {
+  const id = process.env.RESEND_AUDIENCE_ID;
+  if (!id) throw new Error('RESEND_AUDIENCE_ID (Newsletter segment) is not set');
+  return id;
+}
+
+async function addToSegment(contactId: string, segmentId: string, label: string): Promise<void> {
+  const { error } = await call(() => resend.contacts.segments.add({ contactId, segmentId }));
+  if (error) fail(`contacts.segments.add(${label})`, error);
+}
+
+async function removeFromSegment(contactId: string, segmentId: string, label: string): Promise<void> {
+  const { error } = await call(() => resend.contacts.segments.remove({ contactId, segmentId }));
+  // Not being a member already is the outcome we want.
+  if (error && error.name !== 'not_found') fail(`contacts.segments.remove(${label})`, error);
+}
+
+export type NewsletterOutcome = 'added' | 'removed_opt_out' | 'skipped_unsubscribed';
+
 export interface KupciOutcome {
   contact: 'created' | 'existing';
   unsubscribedSet: boolean;
+  newsletter: NewsletterOutcome;
 }
 
-// Puts a buyer into the "Kupci" segment inside the single Resend subscriber base.
+// Puts a buyer into the "Kupci" segment and decides Newsletter membership.
 //
-//   opt-out NOT ticked: missing contact -> created subscribed; existing contact -> left
-//                       exactly as is (a past unsubscribe is never reversed).
-//   opt-out ticked:     missing contact -> created unsubscribed; existing -> set unsubscribed.
+//   opt-out NOT ticked: missing contact -> created subscribed, in Kupci and Newsletter.
+//                       existing subscribed contact -> added to Kupci and Newsletter.
+//                       existing UNSUBSCRIBED contact -> added to Kupci only and left
+//                       unsubscribed: a purchase never reverses an unsubscribe.
+//   opt-out ticked:     missing contact -> created unsubscribed, in Kupci only.
+//                       existing contact -> set unsubscribed, added to Kupci, removed
+//                       from Newsletter.
 //
-// Either way the contact ends up in Kupci. Throws on unexpected Resend errors; callers
-// (webhook, backfill) are responsible for catching and logging.
+// Throws on unexpected Resend errors; callers (webhook, backfill) catch and log.
 export async function addBuyerToKupci(opts: {
   email: string;
   fullName?: string;
@@ -123,8 +149,9 @@ export async function addBuyerToKupci(opts: {
   // "known missing") instead of paying for lookups. undefined means "look it up".
   knownContact?: ResendContact | null;
 }): Promise<KupciOutcome> {
-  const segmentId = process.env.RESEND_SEGMENT_KUPCI_ID;
-  if (!segmentId) throw new Error('RESEND_SEGMENT_KUPCI_ID is not set');
+  const kupciId = process.env.RESEND_SEGMENT_KUPCI_ID;
+  if (!kupciId) throw new Error('RESEND_SEGMENT_KUPCI_ID is not set');
+  const newsletterId = newsletterSegmentId();
 
   const email = normalizeEmail(opts.email);
   const optOut = opts.optOut === true;
@@ -139,10 +166,12 @@ export async function addBuyerToKupci(opts: {
         firstName,
         lastName,
         unsubscribed: optOut,
-        segments: [{ id: segmentId }],
+        segments: optOut ? [{ id: kupciId }] : [{ id: kupciId }, { id: newsletterId }],
       })
     );
-    if (!error) return { contact: 'created', unsubscribedSet: optOut };
+    if (!error) {
+      return { contact: 'created', unsubscribedSet: optOut, newsletter: optOut ? 'removed_opt_out' : 'added' };
+    }
 
     // Two webhooks for the same buyer can race; if the contact appeared meanwhile,
     // fall through to the existing-contact path instead of failing.
@@ -150,27 +179,69 @@ export async function addBuyerToKupci(opts: {
     if (!contact) fail('contacts.create', error);
   }
 
+  const id = contact.id;
   let unsubscribedSet = false;
   if (optOut && !contact.unsubscribed) {
-    const { error } = await call(() => resend.contacts.update({ id: contact!.id, unsubscribed: true }));
+    const { error } = await call(() => resend.contacts.update({ id, unsubscribed: true }));
     if (error) fail('contacts.update', error);
     unsubscribedSet = true;
   }
 
-  const { error } = await call(() => resend.contacts.segments.add({ contactId: contact!.id, segmentId }));
-  if (error) fail('contacts.segments.add', error);
+  await addToSegment(id, kupciId, 'Kupci');
 
-  return { contact: 'existing', unsubscribedSet };
+  let newsletter: NewsletterOutcome;
+  if (optOut) {
+    await removeFromSegment(id, newsletterId, 'Newsletter');
+    newsletter = 'removed_opt_out';
+  } else if (contact.unsubscribed) {
+    newsletter = 'skipped_unsubscribed';
+  } else {
+    await addToSegment(id, newsletterId, 'Newsletter');
+    newsletter = 'added';
+  }
+
+  return { contact: 'existing', unsubscribedSet, newsletter };
+}
+
+// An explicit signup (popup or product page form) is fresh consent: the contact is
+// created or resubscribed, even after an earlier unsubscribe or checkout opt-out, and put
+// in the Newsletter segment. Throws on Resend errors; the caller logs them.
+export async function subscribeToNewsletter(email: string): Promise<'created' | 'resubscribed' | 'existing'> {
+  const normalized = normalizeEmail(email);
+  const newsletterId = newsletterSegmentId();
+
+  let contact = await getContactByEmail(normalized);
+  if (!contact) {
+    const { error } = await call(() =>
+      resend.contacts.create({ email: normalized, unsubscribed: false, segments: [{ id: newsletterId }] })
+    );
+    if (!error) return 'created';
+    contact = await getContactByEmail(normalized);
+    if (!contact) fail('contacts.create', error);
+  }
+
+  const id = contact.id;
+  const wasUnsubscribed = contact.unsubscribed;
+  if (wasUnsubscribed) {
+    const { error } = await call(() => resend.contacts.update({ id, unsubscribed: false }));
+    if (error) fail('contacts.update', error);
+  }
+  await addToSegment(id, newsletterId, 'Newsletter');
+  return wasUnsubscribed ? 'resubscribed' : 'existing';
 }
 
 // Global marketing opt out: the Resend contact's unsubscribed flag is the single source of
-// truth. A buyer who has no contact yet is created already unsubscribed, so a later
-// Kupci sync (which never touches the flag on existing contacts) can't resubscribe them.
-export async function unsubscribeContact(email: string): Promise<void> {
+// truth, and the contact also leaves the Newsletter segment.
+//
+// createIfMissing (default, used by the unsubscribe link): an address with no contact yet
+// is created already unsubscribed, so a later Kupci sync can't subscribe it. The checkout
+// opt-out passes false: an address that was never in Resend needs no record there.
+export async function unsubscribeContact(email: string, opts: { createIfMissing?: boolean } = {}): Promise<void> {
   const normalized = normalizeEmail(email);
   const contact = await getContactByEmail(normalized);
 
   if (!contact) {
+    if (opts.createIfMissing === false) return;
     const { error } = await call(() => resend.contacts.create({ email: normalized, unsubscribed: true }));
     if (error) fail('contacts.create', error);
     return;
@@ -179,5 +250,8 @@ export async function unsubscribeContact(email: string): Promise<void> {
   if (!contact.unsubscribed) {
     const { error } = await call(() => resend.contacts.update({ id: contact.id, unsubscribed: true }));
     if (error) fail('contacts.update', error);
+  }
+  if (process.env.RESEND_AUDIENCE_ID) {
+    await removeFromSegment(contact.id, process.env.RESEND_AUDIENCE_ID, 'Newsletter');
   }
 }

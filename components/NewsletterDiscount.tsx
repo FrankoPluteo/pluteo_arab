@@ -44,7 +44,7 @@ export default function NewsletterDiscount() {
 
     let result: CaptureResult;
     try {
-      result = await captureEmail(email, website);
+      result = await captureEmail(email, 'product_page', website);
     } catch {
       result = 'error';
     }

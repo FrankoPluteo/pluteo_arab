@@ -36,7 +36,7 @@ export default function EmailModal() {
 
     let result: CaptureResult;
     try {
-      result = await captureEmail(email, website);
+      result = await captureEmail(email, 'popup', website);
     } catch {
       result = 'error';
     }

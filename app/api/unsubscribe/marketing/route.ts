@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { verifyPayload } from '@/lib/signedToken';
 import { normalizeEmail, unsubscribeContact } from '@/lib/resendContacts';
+import { recordUnsubscribe } from '@/lib/subscribers';
 
 function page(title: string, body: string) {
   return `<!DOCTYPE html>
@@ -40,11 +41,18 @@ async function unsubscribe(email: string | null, sig: string | null): Promise<'o
 
   try {
     await unsubscribeContact(normalized);
-    return 'ok';
   } catch (error) {
     console.error('Marketing unsubscribe failed:', error);
     return 'error';
   }
+  // The Resend flag is what stops the emails; the row only mirrors it, so a database
+  // problem must not turn a completed unsubscribe into an error page.
+  try {
+    await recordUnsubscribe(normalized);
+  } catch (error) {
+    console.error('Marketing unsubscribe: could not update EmailCapture:', error);
+  }
+  return 'ok';
 }
 
 // GET /api/unsubscribe/marketing?email=...&sig=...   (the link in the email footer)

@@ -8,6 +8,7 @@ import styles from '@/styles/cart.module.css';
 import { calculateShipping, FREE_SHIPPING_THRESHOLD, isFreeShippingEligible } from '@/lib/shipping';
 import Footer from '@/components/Footer';
 import TesterModal from '@/components/TesterModal';
+import CartBestsellers from '@/components/CartBestsellers';
 import { useLanguage } from '@/lib/languageContext';
 import { useCartPrefill, codeProblemKey, noticeForProblem, type CodeNotice } from '@/lib/cartPrefill';
 import { productProps, track, trackPromo } from '@/lib/analytics';
@@ -482,8 +483,9 @@ export default function CartPage() {
   }
 
   if (items.length === 0 && extras.length === 0) {
-    // A code is saved but there is nothing to apply it to: make that the whole page,
-    // so the customer sees the code is kept and that the next step is adding a product.
+    // A code is saved but there is nothing to apply it to (often a newsletter link to
+    // /cart?promo=… with no product): say the code is kept, then offer bestsellers to add
+    // right here. Adding one turns this into the full cart with the code applied.
     const savedCode = promoCode || affiliateCode;
     if (savedCode) {
       return (
@@ -493,13 +495,8 @@ export default function CartPage() {
             {prefill.error && <div className={styles.stockError}>{prefill.error}</div>}
             {codeNoticeLine}
             <div className={styles.codeSavedCard} role="status">
-              <p className={styles.codeSavedEyebrow}>✓ {t.cart.codeSaved.eyebrow}</p>
               <div className={styles.codeSavedTicket}>{savedCode}</div>
-              <h2 className={styles.codeSavedHeading}>{t.cart.codeSaved.heading}</h2>
-              <p className={styles.codeSavedBody}>{t.cart.codeSaved.body}</p>
-              <Link href="/products" className={`${styles.checkoutButton} ${styles.codeSavedCta}`}>
-                {t.cart.codeSaved.cta} →
-              </Link>
+              <p className={styles.codeSavedBody}>✓ {t.cart.codeSaved.line(savedCode)}</p>
               <button
                 type="button"
                 className={styles.codeSavedRemove}
@@ -508,6 +505,7 @@ export default function CartPage() {
                 {t.cart.codeSaved.removeCode}
               </button>
             </div>
+            <CartBestsellers />
           </div>
         </div>
       );

@@ -2,6 +2,7 @@
 
 import posthog, { type CaptureResult } from 'posthog-js';
 import { hasConsent, onConsentChange as onStoredConsentChange } from '@/lib/consent';
+import { isChunkLoadError } from '@/lib/chunkError';
 
 export { brandList, productCaptureAttributes, productProps, type TrackedProduct } from '@/lib/analyticsProps';
 
@@ -76,9 +77,20 @@ function isReady(): boolean {
   return typeof window !== 'undefined' && posthog.__loaded;
 }
 
+/**
+ * Chunk load errors are reported by lib/chunkReload.ts with an auto_reloaded property.
+ * PostHog's own window handlers see the same uncaught error, so their copy is dropped.
+ */
+function isDuplicateChunkError(event: CaptureResult): boolean {
+  const properties = event.properties ?? {};
+  if ('auto_reloaded' in properties) return false;
+  const exceptions: unknown = properties.$exception_list;
+  return Array.isArray(exceptions) && exceptions.some(isChunkLoadError);
+}
+
 function dropIgnoredPaths(event: CaptureResult | null): CaptureResult | null {
   // Errors are kept everywhere: a broken admin page still needs fixing.
-  if (event?.event === '$exception') return event;
+  if (event?.event === '$exception') return isDuplicateChunkError(event) ? null : event;
   const path = window.location.pathname;
   return IGNORED_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)) ? null : event;
 }
@@ -125,7 +137,8 @@ export function initAnalytics() {
     capture_pageleave: true,
     // Error tracking: uncaught errors and unhandled promise rejections. Errors caught by
     // the React error boundaries (app/error.tsx, app/global-error.tsx) never reach the
-    // window handlers, so those report themselves through captureError below.
+    // window handlers, so those report themselves through captureError below. Chunk load
+    // errors are reported by lib/chunkReload.ts instead (see isDuplicateChunkError).
     capture_exceptions: REPORT_ERRORS,
     person_profiles: 'identified_only',
     persistence: consented ? 'localStorage+cookie' : 'memory',

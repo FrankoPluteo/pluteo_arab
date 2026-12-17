@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { captureError } from '@/lib/analytics';
+import { handleChunkLoadError, isChunkLoadError } from '@/lib/chunkReload';
 
 // Last resort, for errors in the root layout itself. It replaces the whole document, so
 // there are no providers (language, consent), no navbar and no global CSS: Croatian only,
@@ -14,7 +15,10 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    captureError(error, { digest: error.digest, boundary: 'global' });
+    const properties = { digest: error.digest, boundary: 'global' };
+    // A chunk from an older deploy: reported and the page reloaded once (lib/chunkReload.ts).
+    if (isChunkLoadError(error)) handleChunkLoadError(error, properties);
+    else captureError(error, properties);
   }, [error]);
 
   return (

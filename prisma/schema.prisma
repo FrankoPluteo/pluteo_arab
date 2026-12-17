@@ -1,8 +1,5 @@
 generator client {
-  provider        = "prisma-client-js"
-  // Lets lib/prisma.ts connect through Neon's serverless driver (@prisma/adapter-neon).
-  // Changes only the generated client, not the database: no db push needed.
-  previewFeatures = ["driverAdapters"]
+  provider = "prisma-client-js"
 }
 
 datasource db {

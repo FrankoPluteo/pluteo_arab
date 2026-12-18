@@ -36,10 +36,26 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * Croatian, for anything rendered outside LanguageProvider. Throwing there took the page down
+ * instead (seen once on / on 11 Dec 2026, digest 2696529999), and an error page that throws
+ * leaves the visitor with nothing at all.
+ */
+const FALLBACK_CONTEXT: LanguageContextValue = {
+  language: DEFAULT_LANGUAGE,
+  setLanguage: () => {
+    console.warn('[language] setLanguage called outside LanguageProvider; ignored.');
+  },
+  t: translations[DEFAULT_LANGUAGE as Language] as Translations,
+};
+
 export function useLanguage(): LanguageContextValue {
   const ctx = useContext(LanguageContext);
   if (!ctx) {
-    throw new Error('useLanguage must be used within a LanguageProvider');
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('[language] useLanguage() outside LanguageProvider: showing Croatian.');
+    }
+    return FALLBACK_CONTEXT;
   }
   return ctx;
 }

@@ -1,17 +1,19 @@
 import { unstable_cache } from 'next/cache';
 import { prisma, withDbRetry, withReviewAggregates } from '@/lib/prisma';
+import { CATALOG_TAG, STOREFRONT_REVALIDATE_SECONDS } from '@/lib/storefrontCache';
 import { SHOP_ORDER } from '@/lib/productOrder';
 
 /**
- * The whole product catalog (a few dozen perfumes), read from the database at most once
- * a minute and shared by every visitor of /products, so browsing and filtering don't each
- * open a database connection. Same 60 s as the home and gift pages.
+ * The whole product catalog (a few dozen perfumes), read from the database at most every
+ * 15 minutes and shared by every visitor of /products, so browsing and filtering don't each
+ * open a database connection. Same 15 minutes as the home and gift pages
+ * (lib/storefrontCache.ts); an admin edit drops it at once (revalidateStorefront).
  *
- * Shown prices and stock can be up to a minute old. Nothing that takes money relies on
- * this: add to cart reserves stock in /api/cart/reserve, and /api/checkout re-reads prices,
- * stock and codes from the database.
+ * Stock that changes through carts (reservations) can show up to 15 minutes late. Nothing
+ * that takes money relies on this: add to cart reserves stock in /api/cart/reserve, and
+ * /api/checkout re-reads prices, stock and codes from the database.
  */
-export const CATALOG_REVALIDATE_SECONDS = 60;
+export const CATALOG_REVALIDATE_SECONDS = STOREFRONT_REVALIDATE_SECONDS;
 
 const readCatalog = unstable_cache(
   () =>
@@ -27,7 +29,7 @@ const readCatalog = unstable_cache(
       };
     }, 'catalog'),
   ['catalog-v4'],
-  { revalidate: CATALOG_REVALIDATE_SECONDS, tags: ['catalog'] }
+  { revalidate: CATALOG_REVALIDATE_SECONDS, tags: [CATALOG_TAG] }
 );
 
 export type CatalogProduct = Awaited<ReturnType<typeof readCatalog>>['products'][number];
@@ -36,7 +38,7 @@ export type CatalogProduct = Awaited<ReturnType<typeof readCatalog>>['products']
  * The last catalog this server instance read successfully. When a stale entry fails to
  * revalidate in the background, Next already keeps serving the stale entry; this covers
  * the cases where there is no entry to fall back on (the 'catalog' tag was just expired
- * by an admin reorder, or the entry was evicted), so a database outage there shows the
+ * by an admin edit, or the entry was evicted), so a database outage there shows the
  * last good catalog instead of an error page.
  */
 let lastGoodCatalog: Awaited<ReturnType<typeof readCatalog>> | undefined;

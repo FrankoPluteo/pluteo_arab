@@ -118,6 +118,7 @@ export default function ProductDetailClient({ product, related = [], tester = nu
       });
       track('add_to_cart', {
         ...productProps(product),
+        item_type: 'tester',
         price: tester.price,
         variant: 'tester_5ml',
         quantity: 1,

@@ -230,10 +230,10 @@ export const translations = {
       freeShippingCode: 'free shipping',
       removeCode: 'remove',
       codeSaved: {
-        eyebrow: 'Your code is saved',
-        heading: 'Now add something to your cart',
-        body: 'Your cart is empty, so there is nothing to apply the discount to yet. Add at least one product and the code will be applied automatically.',
-        cta: 'Continue Shopping',
+        // Empty cart holding a code (e.g. from a newsletter link): the code, then bestsellers.
+        line: (code: string) => `Code ${code} is saved. The discount applies to everything you add.`,
+        bestsellers: 'Our bestsellers',
+        viewAll: 'View all perfumes',
         removeCode: 'Remove code',
       },
       apply: 'APPLY',
@@ -820,10 +820,9 @@ export const translations = {
       freeShippingCode: 'besplatna dostava',
       removeCode: 'ukloni',
       codeSaved: {
-        eyebrow: 'Vaš kod je spremljen',
-        heading: 'Sada dodajte proizvod u košaricu',
-        body: 'Vaša košarica je prazna pa popust još nema na što primijeniti. Dodajte barem jedan proizvod i kod će se primijeniti automatski.',
-        cta: 'Nastavi Kupovinu',
+        line: (code: string) => `Kod ${code} je spremljen, popust se primjenjuje na sve što dodate.`,
+        bestsellers: 'Naši najprodavaniji',
+        viewAll: 'Pogledaj sve parfeme',
         removeCode: 'Ukloni kod',
       },
       apply: 'PRIMIJENI',

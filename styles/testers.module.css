@@ -270,6 +270,11 @@
   background: #F7F7F7;
 }
 
+/* Several photos: sideways swipes change the photo (SetCard), vertical ones still scroll */
+.setGallerySwipe {
+  touch-action: pan-y;
+}
+
 .setGallery img {
   position: absolute;
   inset: 0;

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { revalidateStorefront } from '@/lib/storefrontCache';
 
 export async function POST(request: Request) {
   try {
@@ -76,6 +77,9 @@ export async function POST(request: Request) {
         fragranceProfilesHr: fragranceProfilesHr || [],
       },
     });
+
+    // A new perfume shows in the listing and on the home/gift pages straight away.
+    revalidateStorefront();
 
     return NextResponse.json(product);
   } catch (error: any) {

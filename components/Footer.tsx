@@ -86,7 +86,11 @@ export default function Footer() {
       </div>
 
       <div className={styles.footerBottom}>
-        <p>&copy; {new Date().getFullYear()} Pluteo. {t.footer.allRightsReserved}</p>
+        {/* A page cached on 31 Dec and opened on 1 Jan renders a different year in the
+            browser: the one place this text may differ, so React shouldn't report it. */}
+        <p suppressHydrationWarning>
+          &copy; {new Date().getFullYear()} Pluteo. {t.footer.allRightsReserved}
+        </p>
         <p className={styles.footerCompany}>
           {COMPANY.legalName}
           {companyAddressLine() && ` · ${companyAddressLine()}`}

@@ -6,7 +6,9 @@ import { toCardProduct } from '@/lib/cardProduct';
 import { absoluteUrl } from '@/lib/urls';
 import PoklonContent from './PoklonContent';
 
-export const revalidate = 60;
+// 15 minutes, as in lib/storefrontCache.ts (a literal: Next reads it at build time). Admin
+// edits refresh this page right away (revalidateStorefront).
+export const revalidate = 900;
 
 // Each gift page lists the products with its flag ticked in the admin (Stock & Price → Gift page).
 const RECIPIENTS = {

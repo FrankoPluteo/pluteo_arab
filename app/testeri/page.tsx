@@ -5,9 +5,9 @@ import { pageMetadata } from '@/lib/seo';
 import Footer from '@/components/Footer';
 import TestersContent from './TestersContent';
 
-// Like the gift pages: cached, refreshed at most once a minute, and right away after an
-// admin edit (revalidateTesterPages). Prices are re-read at checkout either way.
-export const revalidate = 60;
+// Like the gift pages: cached, refreshed at most every 15 minutes (lib/storefrontCache.ts),
+// and right away after an admin edit (revalidateTesterPages). Prices are re-read at checkout either way.
+export const revalidate = 900;
 
 const TITLE = 'Testeri parfema 5 ml - isprobaj prije kupnje';
 const DESCRIPTION =

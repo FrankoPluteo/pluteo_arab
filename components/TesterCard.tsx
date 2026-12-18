@@ -50,6 +50,8 @@ export default function TesterCard({
       product_id: tester.id,
       name: tester.name,
       brand: tester.brandName,
+      // Perfumes have no item_type; testers and sets say which they are.
+      item_type: 'tester',
       price: tester.price,
       variant: 'tester_5ml',
       quantity: 1,

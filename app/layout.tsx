@@ -45,6 +45,17 @@ export const metadata: Metadata = {
     'max-image-preview': 'large',
     'max-snippet': -1,
   },
+  // iOS Safari turns anything that looks like a phone number, address, email or date into a
+  // link before React hydrates. The footer shows the phone, the address and the 11-digit OIB
+  // on every page, so the text React finds no longer matches the server HTML: React error
+  // #418 (text) on iPhones only, from 17 Dec 2026 when the company details went in. Links that
+  // should be links (tel:, mailto:) are written as such in the markup.
+  formatDetection: {
+    telephone: false,
+    address: false,
+    email: false,
+    date: false,
+  },
   // iOS doesn't use an SVG as the home-screen icon: app/apple-icon.png is a 180×180 PNG.
   icons: {
     icon: '/icon.svg',

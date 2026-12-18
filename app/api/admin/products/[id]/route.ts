@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { revalidateStorefront } from '@/lib/storefrontCache';
 
 // Sanity ceiling — catches fat-finger entry (e.g. an extra digit) without hand-tuning
 // a real business limit. Well above any real product price in this store.
@@ -123,6 +124,9 @@ export async function PATCH(
         : await prisma.product.update({ where: { id }, data, select });
 
     console.log(`[admin] Product ${product.id} (${product.name}) updated:`, data);
+
+    // Price, discount, stock, gift flags and the spotlight all show on cached pages.
+    revalidateStorefront();
 
     return NextResponse.json(product);
   } catch (error: any) {

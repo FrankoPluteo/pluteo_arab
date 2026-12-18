@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath, revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { revalidateStorefront } from '@/lib/storefrontCache';
 import { SHOP_ORDER } from '@/lib/productOrder';
 
 // GET/PUT /api/admin/products/order — the shop's product order (lib/productOrder.ts).
@@ -58,10 +58,8 @@ export async function PUT(request: Request) {
       );
     }
 
-    // Show the new order straight away instead of after the 60 s caches run out.
-    revalidateTag('catalog', { expire: 0 });
-    revalidatePath('/');
-    revalidatePath('/poklon/[recipient]', 'page');
+    // Show the new order straight away instead of after the 15-minute caches run out.
+    revalidateStorefront();
 
     console.log(`[admin] Product order saved (${updates.length} positions changed).`);
     return NextResponse.json({ changed: updates.length });

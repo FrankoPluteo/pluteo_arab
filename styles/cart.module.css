@@ -472,12 +472,11 @@
 }
 
 /* Empty cart with a saved code: one centered card telling the customer what to do next */
+/* Empty cart holding a code: the code card, then bestsellers to add (CartBestsellers) */
 .codeSavedContainer {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  min-height: calc(100vh - 80px);
 }
 
 .codeSavedContainer .stockError,
@@ -492,17 +491,9 @@
   max-width: 520px;
   box-sizing: border-box;
   text-align: center;
-  padding: 48px 40px;
+  padding: 36px 40px 28px;
   border: 1px solid #E5E5E5;
   background: #ffffff;
-}
-
-.codeSavedEyebrow {
-  font-size: 11px;
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
-  color: #2E7D32;
-  margin: 0 0 20px;
 }
 
 .codeSavedTicket {
@@ -514,34 +505,20 @@
   font-weight: 500;
   letter-spacing: 4px;
   color: #111111;
-  margin-bottom: 32px;
+  margin-bottom: 20px;
   word-break: break-all;
 }
 
-.codeSavedHeading {
-  font-size: 24px;
-  font-weight: 400;
-  color: #111111;
-  margin: 0 0 14px;
-  letter-spacing: 0.3px;
-}
-
 .codeSavedBody {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.6;
-  color: #555555;
-  margin: 0 auto 32px;
+  color: #111111;
+  margin: 0 auto 8px;
   max-width: 400px;
 }
 
-.codeSavedCta {
-  margin-top: 0;
-  padding: 18px;
-  font-size: 12px;
-}
-
 .codeSavedRemove {
-  margin-top: 18px;
+  margin-top: 4px;
   background: none;
   border: none;
   padding: 4px;
@@ -554,6 +531,39 @@
 
 .codeSavedRemove:hover {
   color: #111111;
+}
+
+.codeSavedProducts {
+  width: 100%;
+  max-width: 1000px;
+  margin-top: 48px;
+  text-align: center;
+}
+
+.codeSavedProductsHeading {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #111111;
+  margin: 0 0 24px;
+}
+
+.codeSavedGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  text-align: left;
+}
+
+.codeSavedViewAll {
+  display: inline-block;
+  margin-top: 32px;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #111111;
+  text-underline-offset: 4px;
 }
 
 .stockError {
@@ -583,12 +593,8 @@
     margin-top: 64px;
   }
 
-  .codeSavedContainer {
-    min-height: calc(100vh - 64px);
-  }
-
   .codeSavedCard {
-    padding: 36px 20px;
+    padding: 28px 20px 20px;
   }
 
   .codeSavedTicket {
@@ -596,8 +602,13 @@
     padding: 12px 20px;
   }
 
-  .codeSavedHeading {
-    font-size: 20px;
+  .codeSavedProducts {
+    margin-top: 36px;
+  }
+
+  .codeSavedGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
   }
 
   .pageTitle {

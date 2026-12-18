@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { revalidateStorefront } from '@/lib/storefrontCache';
 
 // PATCH /api/admin/brands/:id — update any combination of logoUrl, description, websiteUrl
 export async function PATCH(
@@ -24,6 +25,9 @@ export async function PATCH(
       data,
       select: { id: true, name: true, logoUrl: true, description: true, websiteUrl: true },
     });
+
+    // Brand logos show in the home page's logo track and on product pages.
+    revalidateStorefront();
 
     return NextResponse.json(brand);
   } catch (error: any) {

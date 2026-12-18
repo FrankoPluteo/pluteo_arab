@@ -9,9 +9,12 @@ import ConsentBanner from './ConsentBanner';
 import MetaPixel from './MetaPixel';
 import AttributionCapture from './AttributionCapture';
 
-// Croatian-only campaign landing pages that pre-apply their own code: the newsletter
-// popup would only sit between the visitor and the products.
-const NO_MODAL_PATHS = ['/jesen'];
+// No newsletter popup on:
+// - Croatian-only campaign landing pages that pre-apply their own code: the popup would
+//   only sit between the visitor and the products.
+// - the cart and checkout: people there are buying (or came from a newsletter link with a
+//   code already), and the popup covered the cart's bestsellers and the checkout form.
+const NO_MODAL_PATHS = ['/jesen', '/cart', '/checkout'];
 
 export default function ClientProviders({ children }: { children: React.ReactNode }) {
   const showModals = !NO_MODAL_PATHS.includes(usePathname());

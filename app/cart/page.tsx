@@ -16,6 +16,7 @@ import { productProps, track, trackPromo } from '@/lib/analytics';
 import { normalizeCode } from '@/lib/promoCode';
 import { setName } from '@/lib/testers';
 import { discountableSubtotal, isGiftCardOnly } from '@/lib/giftCards';
+import FreeSetPromoNote from '@/components/FreeSetPromoNote'; // FREE-SET-PROMO
 
 /** 6,00 € in Croatian, €6.00 in English. */
 function formatEuro(amount: number, language: string): string {
@@ -689,6 +690,7 @@ export default function CartPage() {
           <div className={styles.orderSummary}>
             <h2>{t.cart.orderSummary}</h2>
 
+            <FreeSetPromoNote discountableSubtotal={discountable} variant="cart" /> {/* FREE-SET-PROMO */}
 
             {!promoFreeShipping && !giftCardOnly && (
               <div className={styles.freeShippingBar}>

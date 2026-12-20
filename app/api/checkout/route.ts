@@ -8,6 +8,7 @@ import { codeLookupCandidates, normalizeCode } from '@/lib/promoCode';
 import { extraStripeLineItems, priceExtras } from '@/lib/testerData';
 import { extraLinesTotal } from '@/lib/testers';
 import { discountableSubtotal, EMAIL_DELIVERY, isGiftCardOnly } from '@/lib/giftCards';
+import { freeSetLine } from '@/lib/freeSetPromoServer'; // FREE-SET-PROMO
 import { unsubscribeContact } from '@/lib/resendContacts';
 import { recordCheckout, reportSyncFailure } from '@/lib/subscribers';
 
@@ -272,6 +273,9 @@ export async function POST(request: Request) {
       giftCardOnly || promoFreeShipping || isFreeShippingEligible(discountable, shippingMethod) ? 0 : baseShipping;
     const total = subtotal - promoDiscount - affiliateDiscount + shippingCost;
 
+    // FREE-SET-PROMO: a free mystery set (0 €) with products worth 60 € or more.
+    const freeSet = await freeSetLine(discountable); // FREE-SET-PROMO
+    if (freeSet) extraLines.push(freeSet); // FREE-SET-PROMO
 
     const orderNumber = `PLA-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
 

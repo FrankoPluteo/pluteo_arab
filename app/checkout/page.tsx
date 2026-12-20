@@ -10,6 +10,7 @@ import { calculateShipping, isFreeShippingEligible, ShippingMethod } from '@/lib
 import { useLanguage } from '@/lib/languageContext';
 import { setName } from '@/lib/testers';
 import { discountableSubtotal, isGiftCardOnly } from '@/lib/giftCards';
+import FreeSetPromoNote from '@/components/FreeSetPromoNote'; // FREE-SET-PROMO
 
 export default function CheckoutPage() {
   const { items, extras, getTotalPrice, promoCode, promoDiscount, promoFreeShipping, affiliateCode, affiliateDiscountRate } = useCart();
@@ -110,6 +111,7 @@ export default function CheckoutPage() {
                   <p className={styles.itemPrice}>€{(extra.price * extra.quantity).toFixed(2)}</p>
                 </div>
               ))}
+              <FreeSetPromoNote discountableSubtotal={discountable} variant="checkout" /> {/* FREE-SET-PROMO */}
             </div>
 
             <div className={styles.summaryTotals}>

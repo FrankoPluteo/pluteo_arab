@@ -6,6 +6,7 @@ import { verifyPayload } from '@/lib/signedToken';
 import { extraStripeLineItems, priceExtras } from '@/lib/testerData';
 import { extraLinesTotal, parseExtraItems } from '@/lib/testers';
 import { discountableSubtotal, EMAIL_DELIVERY } from '@/lib/giftCards';
+import { freeSetLine } from '@/lib/freeSetPromoServer'; // FREE-SET-PROMO
 
 // GET /api/cart/recover?order=...&exp=...&sig=...
 //
@@ -151,6 +152,8 @@ export async function GET(request: Request) {
       giftCardOnly || promoFreeShipping || isFreeShippingEligible(discountable, shippingMethod) ? 0 : baseShipping;
     const total = subtotal - promoDiscount + shippingCost;
 
+    const freeSet = await freeSetLine(discountable); // FREE-SET-PROMO
+    if (freeSet) extraLines.push(freeSet); // FREE-SET-PROMO
 
     const lineItems: any[] = validatedItems.map((item) => ({
       price_data: {

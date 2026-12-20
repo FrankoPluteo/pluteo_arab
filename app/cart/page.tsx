@@ -627,7 +627,12 @@ export default function CartPage() {
               <div key={extra.lineId} className={styles.cartItem}>
                 <div className={styles.itemImage}>
                   {extra.image && (
-                    <img src={extra.image} alt={extra.type === 'giftcard' ? t.giftCards.cardName(extra.amount) : extra.name} />
+                    <img
+                      src={extra.image}
+                      alt={extra.type === 'giftcard' ? t.giftCards.cardName(extra.amount) : extra.name}
+                      // A gift card photo is landscape: wider than the bottle photos
+                      style={extra.type === 'giftcard' ? { width: '88%' } : undefined}
+                    />
                   )}
                 </div>
 

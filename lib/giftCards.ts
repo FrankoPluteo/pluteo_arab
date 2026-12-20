@@ -9,19 +9,38 @@
  */
 import type { CartExtra, ExtraOrderLine } from '@/lib/testers';
 
-export const GIFT_CARD_AMOUNTS = [10, 30, 50, 100] as const;
+export const GIFT_CARD_AMOUNTS = [10, 20, 50, 100] as const;
 export type GiftCardAmount = (typeof GIFT_CARD_AMOUNTS)[number];
 
+const CLOUDINARY_UPLOAD = 'https://res.cloudinary.com/dl461k9wx/image/upload';
+
+/** Each card's photo on Cloudinary (version/public id, no extension). */
+const GIFT_CARD_PHOTO_IDS: Record<GiftCardAmount, string> = {
+  10: 'v1797731616/Gift_card_Siva_10_EUR_uajkrm',
+  20: 'v1797731616/Gift_card_Crvena_20_EUR_nbwozu',
+  50: 'v1797731615/Gift_card_Crna_50_EUR_zribbo',
+  100: 'v1797731615/Gift_card_Zlatna_100_EUR_cf6jyq',
+};
+
 /**
- * Card photos (Cloudinary), one per amount. null shows a drawn placeholder card until the
- * photo is added here.
+ * Card photos for the shop (the original WebP files), one per amount. A null entry shows a
+ * drawn placeholder card instead.
  */
 export const GIFT_CARD_IMAGES: Record<GiftCardAmount, string | null> = {
-  10: null,
-  30: null,
-  50: null,
-  100: null,
+  10: `${CLOUDINARY_UPLOAD}/${GIFT_CARD_PHOTO_IDS[10]}.webp`,
+  20: `${CLOUDINARY_UPLOAD}/${GIFT_CARD_PHOTO_IDS[20]}.webp`,
+  50: `${CLOUDINARY_UPLOAD}/${GIFT_CARD_PHOTO_IDS[50]}.webp`,
+  100: `${CLOUDINARY_UPLOAD}/${GIFT_CARD_PHOTO_IDS[100]}.webp`,
 };
+
+/**
+ * The card's photo for emails: PNG (Outlook shows no WebP), 560 px wide, made by Cloudinary
+ * from the same upload. null for an amount that is no longer sold.
+ */
+export function giftCardEmailImage(amount: number): string | null {
+  if (!isGiftCardAmount(amount)) return null;
+  return `${CLOUDINARY_UPLOAD}/f_png,w_560,c_limit/${GIFT_CARD_PHOTO_IDS[amount]}.png`;
+}
 
 /** How long a gift card's code works after the purchase. */
 export const GIFT_CARD_VALID_MONTHS = 12;

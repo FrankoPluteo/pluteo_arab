@@ -41,10 +41,10 @@ export default function GiftCardCard({ amount, position }: { amount: GiftCardAmo
 
   return (
     <article className={styles.setCard}>
-      <div className={styles.setGallery}>
+      <div className={`${styles.setGallery} ${gc.gallery}`}>
         {image ? (
           // Plain <img>, like the set photos: a Cloudinary URL set in lib/giftCards.ts
-          <img src={image} alt={name} loading={position < 2 ? 'eager' : 'lazy'} />
+          <img src={image} alt={name} className={gc.photo} loading={position < 2 ? 'eager' : 'lazy'} />
         ) : (
           <div className={gc.placeholder} role="img" aria-label={name}>
             <div className={gc.placeholderCard}>
@@ -63,7 +63,7 @@ export default function GiftCardCard({ amount, position }: { amount: GiftCardAmo
         <h2 className={styles.setName}>{name}</h2>
         <p className={styles.setDescription}>{t.giftCards.description(amount)}</p>
 
-        <div className={styles.setFooter}>
+        <div className={`${styles.setFooter} ${gc.footer}`}>
           <span className={styles.setPrice}>€{amount.toFixed(2)}</span>
           <button
             type="button"

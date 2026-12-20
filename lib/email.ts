@@ -1,5 +1,6 @@
 import { Resend } from 'resend';
 import type { ExtraOrderLine } from '@/lib/testers';
+import { giftCardEmailImage } from '@/lib/giftCards';
 import { COMPANY, companyAddressLine } from '@/lib/company';
 import { RETURNS_PATH, WITHDRAWAL_DAYS, WITHDRAWAL_PATH } from '@/lib/returnPolicy';
 import { absoluteUrl } from '@/lib/urls';
@@ -525,7 +526,7 @@ interface OrderEmailProduct {
   brand: { name: string };
 }
 
-export async function sendOrderConfirmation(orderData: {
+export interface OrderConfirmationData {
   orderNumber: string;
   customerEmail: string;
   customerName: string;
@@ -547,7 +548,13 @@ export async function sendOrderConfirmation(orderData: {
   promoDiscount?: number;
   paidAt?: Date | null;
   language?: 'en' | 'hr';
-}) {
+}
+
+/**
+ * The order confirmation: the customer's HTML email and the shop's plain-text copy. Kept
+ * apart from sending so a sample can be sent to one address (scripts/send-sample-order-email.ts).
+ */
+export function buildOrderConfirmationEmail(orderData: OrderConfirmationData) {
   const isHr = orderData.language === 'hr';
   const extraItems = orderData.extraItems ?? [];
   // Gift card codes made for this order (one per card), shown in their own block.
@@ -608,6 +615,9 @@ export async function sendOrderConfirmation(orderData: {
     giftCard: isHr ? 'Poklon bon' : 'Gift card',
     giftCardMeta: isHr ? 'Kod je u ovoj poruci' : 'The code is in this email',
     giftCardTitle: isHr ? 'Vaš poklon bon' : 'Your gift card',
+    giftCardTitlePlural: isHr ? 'Vaši poklon bonovi' : 'Your gift cards',
+    giftCardCodeLabel: (amount: number) => (isHr ? `Kod poklon bona · ${amount} €` : `Gift card code · ${amount} €`),
+    giftCardCta: isHr ? 'Iskoristi poklon bon' : 'Use the gift card',
     giftCardHow: isHr
       ? 'Kod se upisuje u košarici na pluteo.shop i umanjuje narudžbu za iznos bona. Jednokratan je: iznos koji narudžba ne iskoristi ne prenosi se.'
       : 'Enter the code in the cart on pluteo.shop and it takes the card\'s amount off that order. It works once: whatever the order does not use is not kept.',
@@ -642,6 +652,63 @@ export async function sendOrderConfirmation(orderData: {
     cta: isHr ? 'Nastavi kupovinu' : 'Continue Shopping',
   };
 
+  // Gift cards: each card's picture with its code under it, at the top of the email so the
+  // code is the first thing seen (and in the inbox preview line).
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString('hr-HR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const giftCardBlock = !hasGiftCards
+    ? ''
+    : `
+              <!-- Gift card codes -->
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 36px 0;">
+                <tr>
+                  <td style="padding-bottom:10px;border-bottom:2px solid #111111;">
+                    <span style="font-size:10px;font-weight:500;letter-spacing:2.5px;color:#111111;text-transform:uppercase;">${giftCardCodes.length > 1 ? txt.giftCardTitlePlural : txt.giftCardTitle}</span>
+                  </td>
+                </tr>
+                ${
+                  giftCardCodes.length > 0
+                    ? giftCardCodes
+                        .map((c) => {
+                          const image = giftCardEmailImage(c.amount);
+                          return `
+                <tr>
+                  <td align="center" style="padding:24px 0 0 0;">
+                    ${image ? `<img src="${image}" width="400" alt="${txt.giftCard} ${c.amount} €" style="display:block;width:100%;max-width:400px;height:auto;border:0;margin:0 auto 18px auto;" />` : ''}
+                    <div style="font-size:10px;font-weight:500;letter-spacing:2.5px;color:#888888;text-transform:uppercase;margin-bottom:8px;">${txt.giftCardCodeLabel(c.amount)}</div>
+                    <table cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+                      <tr>
+                        <td style="padding:18px 28px;border:2px solid #111111;background-color:#F7F7F7;font-family:'Courier New',Courier,monospace;font-size:30px;font-weight:700;letter-spacing:5px;color:#111111;text-align:center;">${escapeHtml(c.code)}</td>
+                      </tr>
+                    </table>
+                    <div style="font-size:12px;color:#888888;margin-top:10px;">${txt.giftCardValid(formatDate(c.expiresAt))}</div>
+                  </td>
+                </tr>`;
+                        })
+                        .join('')
+                    : `
+                <tr>
+                  <td style="padding:16px 0 4px 0;font-size:13px;color:#555555;">${txt.giftCardPending}</td>
+                </tr>`
+                }
+                <tr>
+                  <td align="center" style="padding:22px 0 0 0;font-size:12px;color:#888888;line-height:1.7;">${txt.giftCardHow}</td>
+                </tr>
+                ${
+                  giftCardCodes.length > 0
+                    ? `<tr>
+                  <td align="center" style="padding:18px 0 0 0;">
+                    <a href="https://www.pluteo.shop/products" style="display:inline-block;padding:14px 36px;background-color:#111111;color:#ffffff;text-decoration:none;font-size:10px;font-weight:400;letter-spacing:2.5px;text-transform:uppercase;">${txt.giftCardCta}</a>
+                  </td>
+                </tr>`
+                    : ''
+                }
+              </table>`;
+  // Inbox preview text (hidden in the email itself): the code(s) straight away.
+  const preheader = giftCardCodes.length
+    ? `${giftCardCodes.length > 1 ? txt.giftCardTitlePlural : txt.giftCardTitle}: ${giftCardCodes.map((c) => c.code).join(', ')}`
+    : '';
+
   const customerHtml = `
 <!DOCTYPE html>
 <html lang="${isHr ? 'hr' : 'en'}">
@@ -651,6 +718,7 @@ export async function sendOrderConfirmation(orderData: {
   <title>${txt.subject}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#F7F7F7;font-family:'Montserrat',Arial,sans-serif;">
+  ${preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(preheader)}</div>` : ''}
 
   <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7F7F7;padding:24px 0;">
     <tr>
@@ -674,7 +742,7 @@ export async function sendOrderConfirmation(orderData: {
               <!-- Greeting -->
               <p style="margin:0 0 6px 0;font-size:14px;color:#111111;font-weight:400;">${txt.greeting}</p>
               <p style="margin:0 0 32px 0;font-size:13px;color:#888888;line-height:1.9;font-weight:300;">${txt.intro}</p>
-
+${giftCardBlock}
               <!-- Order Items -->
               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:6px;">
                 <tr>
@@ -747,35 +815,6 @@ export async function sendOrderConfirmation(orderData: {
                   <td style="padding:10px 0 10px 8px;border-bottom:1px solid #E5E5E5;text-align:right;vertical-align:top;font-size:12px;font-weight:500;color:#2E7D32;">${txt.free}</td>
                 </tr>` : ''}
               </table>
-
-              ${hasGiftCards ? `
-              <!-- Gift card codes -->
-              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 28px 0;">
-                <tr>
-                  <td style="padding-bottom:10px;border-bottom:2px solid #111111;">
-                    <span style="font-size:10px;font-weight:500;letter-spacing:2.5px;color:#111111;text-transform:uppercase;">${txt.giftCardTitle}</span>
-                  </td>
-                </tr>
-                ${giftCardCodes.length > 0
-                  ? giftCardCodes
-                      .map(
-                        (c) => `
-                <tr>
-                  <td style="padding:16px 0 4px 0;">
-                    <div style="font-size:12px;color:#888888;margin-bottom:6px;">${txt.giftCard} ${c.amount} € &nbsp;·&nbsp; ${txt.giftCardValid(new Date(c.expiresAt).toLocaleDateString('hr-HR', { day: '2-digit', month: '2-digit', year: 'numeric' }))}</div>
-                    <div style="border:1px dashed #111111;padding:16px;text-align:center;font-size:22px;font-weight:500;letter-spacing:5px;color:#111111;">${escapeHtml(c.code)}</div>
-                  </td>
-                </tr>`
-                      )
-                      .join('')
-                  : `
-                <tr>
-                  <td style="padding:16px 0 4px 0;font-size:13px;color:#555555;">${txt.giftCardPending}</td>
-                </tr>`}
-                <tr>
-                  <td style="padding:12px 0 0 0;font-size:12px;color:#888888;line-height:1.7;">${txt.giftCardHow}</td>
-                </tr>
-              </table>` : ''}
 
               <!-- Pricing Breakdown -->
               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:32px;">
@@ -967,13 +1006,24 @@ export async function sendOrderConfirmation(orderData: {
 
   const internalText = internalLines.join('\n');
 
+  return {
+    subject: txt.subject,
+    html: customerHtml,
+    internalSubject: `[NOVA NARUDŽBA] #${orderData.orderNumber} - €${orderData.total.toFixed(2)}`,
+    internalText,
+  };
+}
+
+export async function sendOrderConfirmation(orderData: OrderConfirmationData) {
+  const email = buildOrderConfirmationEmail(orderData);
+
   try {
     const { data, error } = await resend.emails.send({
       from: 'Pluteo <orders@pluteo.shop>',
       replyTo: 'pluteoinfo@gmail.com',
       to: [orderData.customerEmail],
-      subject: txt.subject,
-      html: customerHtml,
+      subject: email.subject,
+      html: email.html,
     });
 
     if (error) {
@@ -987,8 +1037,8 @@ export async function sendOrderConfirmation(orderData: {
       await resend.emails.send({
         from: 'Pluteo <orders@pluteo.shop>',
         to: ['pluteoinfo@gmail.com'],
-        subject: `[NOVA NARUDŽBA] #${orderData.orderNumber} - €${orderData.total.toFixed(2)}`,
-        text: internalText,
+        subject: email.internalSubject,
+        text: email.internalText,
       });
     } catch (internalErr) {
       console.error('Internal notification email failed (non-fatal):', internalErr);

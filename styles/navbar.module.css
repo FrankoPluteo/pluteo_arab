@@ -440,6 +440,27 @@
   background: #F5F5F5;
 }
 
+/* Set right after a link in the dropdown is clicked: the pointer is still over the menu,
+   so :hover would keep it open on the new page. Cleared when the pointer leaves .dropdown. */
+.dropdown.dropdownForceClosed .dropdownMenu,
+.dropdown.dropdownForceClosed .dropdownSubMenu {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms;
+}
+
+.dropdown.dropdownForceClosed .dropdownMenu {
+  transform: translateY(-4px);
+}
+
+.dropdown.dropdownForceClosed .dropdownSubMenu {
+  transform: translateX(-4px);
+}
+
+.dropdown.dropdownForceClosed .dropdownCaret {
+  transform: translateY(-2px) rotate(45deg);
+}
+
 /* ── SHOP group (mobile drawer) ─────────────────────────── */
 .drawerGroup {
   display: flex;

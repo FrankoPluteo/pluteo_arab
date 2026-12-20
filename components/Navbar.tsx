@@ -16,6 +16,9 @@ export default function Navbar() {
   const [mounted, setMounted] = useState(false);
   const [isScrolledPastHero, setIsScrolledPastHero] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Desktop SHOP dropdown is CSS-driven (:hover / :focus-within); this hides it after a
+  // link inside is clicked, until the pointer leaves the dropdown area.
+  const [dropdownForceClosed, setDropdownForceClosed] = useState(false);
   const totalItems = useCart((state) => state.getTotalItems());
   const pathname = usePathname();
   const isHome = pathname === '/';
@@ -78,7 +81,18 @@ export default function Navbar() {
           {navLinks.map((link) =>
             link.children ? (
               // Opens on hover and on keyboard focus (:focus-within), see .dropdown
-              <div key={link.href} className={styles.dropdown}>
+              <div
+                key={link.href}
+                className={`${styles.dropdown} ${dropdownForceClosed ? styles.dropdownForceClosed : ''}`}
+                onClick={(e) => {
+                  // Any link (trigger, item or season) closes it; the season button does not
+                  if (!(e.target as HTMLElement).closest('a')) return;
+                  (document.activeElement as HTMLElement | null)?.blur();
+                  setDropdownForceClosed(true);
+                }}
+                onMouseLeave={() => setDropdownForceClosed(false)}
+                onFocus={() => setDropdownForceClosed(false)}
+              >
                 <Link href={link.href} className={`${styles.navbarLink} ${styles.dropdownTrigger}`} aria-haspopup="true">
                   {link.label}
                   <span className={styles.dropdownCaret} aria-hidden="true" />

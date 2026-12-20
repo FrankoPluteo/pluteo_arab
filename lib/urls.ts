@@ -40,6 +40,11 @@ export function discoverySetsPath(): string {
   return '/setovi';
 }
 
+/** The gift cards page. */
+export function giftCardsPath(): string {
+  return '/poklon-bon';
+}
+
 /** One product's page. */
 export function productPath(product: { id: string }): string {
   return `/products/${product.id}`;

@@ -15,6 +15,7 @@ import {
   type TesterSetKind,
   type TesterSetPage,
 } from '@/lib/testers';
+import { giftCardOrderLine, isGiftCardAmount } from '@/lib/giftCards';
 
 /** Database side of testers and tester sets. Server only. */
 
@@ -118,6 +119,8 @@ interface RawExtra {
   setId?: unknown;
   picks?: unknown;
   quantity?: unknown;
+  /** Gift cards: the card's amount (lib/giftCards.ts GIFT_CARD_AMOUNTS). */
+  amount?: unknown;
 }
 
 export interface PricedExtras {
@@ -133,9 +136,9 @@ function pickIds(value: unknown): string[] | null {
 }
 
 /**
- * Prices the cart's testers and sets from the database: the tester price from the bottle,
- * a set's price and (fixed and mystery) contents from the set, and a choice set's picks
- * checked one by one. Lines that fail are left out and named in `problems`.
+ * Prices the cart's testers, sets and gift cards: the tester price from the bottle, a set's
+ * price and (fixed and mystery) contents from the set, a choice set's picks checked one by
+ * one, and a gift card at its amount. Lines that fail are left out and named in `problems`.
  */
 export async function priceExtras(raw: unknown): Promise<PricedExtras> {
   const lines: ExtraOrderLine[] = [];
@@ -143,7 +146,21 @@ export async function priceExtras(raw: unknown): Promise<PricedExtras> {
   if (raw == null) return { lines, problems };
   if (!Array.isArray(raw)) return { lines, problems: ['Invalid tester lines.'] };
 
-  const extras = raw as RawExtra[];
+  // Gift cards first: they don't depend on the testers' live switch below.
+  for (const e of raw as RawExtra[]) {
+    if (e?.type !== 'giftcard') continue;
+    const quantity = e.quantity;
+    if (!isGiftCardAmount(e.amount)) {
+      problems.push('This gift card is not available.');
+    } else if (!Number.isInteger(quantity) || (quantity as number) < 1 || (quantity as number) > MAX_EXTRA_QUANTITY) {
+      problems.push('Invalid quantity.');
+    } else {
+      lines.push(giftCardOrderLine(e.amount, quantity as number));
+    }
+  }
+
+  const extras = (raw as RawExtra[]).filter((e) => e?.type !== 'giftcard');
+  if (extras.length === 0) return { lines, problems };
   const settings = await getTesterSettings();
   if (!settings.isLive && extras.length > 0) {
     return { lines, problems: ['Testers and sets are not available yet.'] };
@@ -235,12 +252,14 @@ export async function priceExtras(raw: unknown): Promise<PricedExtras> {
   return { lines, problems };
 }
 
-/** Stripe line items for priced tester and set lines. */
+/** Stripe line items for priced tester, set and gift card lines (and a free promo set, at 0). */
 export function extraStripeLineItems(lines: ExtraOrderLine[]) {
   return lines.map((line) => {
     const showPicks = line.type === 'set' && line.set?.kind !== 'mystery' && (line.picks?.length ?? 0) > 0;
     const description =
-      line.type === 'tester'
+      line.type === 'giftcard'
+        ? 'Kod stiže e-poštom nakon plaćanja'
+        : line.type === 'tester'
         ? `${line.product?.concentration ?? ''} - ${TESTER_SIZE_ML}ml`.replace(/^ - /, '')
         : showPicks
           ? line.picks!.map((p) => `${p.brandName} ${p.name}`).join(', ')

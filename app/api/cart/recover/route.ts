@@ -5,6 +5,7 @@ import { calculateShipping, isFreeShippingEligible, ShippingMethod } from '@/lib
 import { verifyPayload } from '@/lib/signedToken';
 import { extraStripeLineItems, priceExtras } from '@/lib/testerData';
 import { extraLinesTotal, parseExtraItems } from '@/lib/testers';
+import { discountableSubtotal, EMAIL_DELIVERY } from '@/lib/giftCards';
 
 // GET /api/cart/recover?order=...&exp=...&sig=...
 //
@@ -79,20 +80,28 @@ export async function GET(request: Request) {
     // Testers and sets, re-priced like the bottles above. One that is no longer offered is
     // dropped, and the order's stored lines are replaced below, so what is packed always
     // matches what the new session charges.
+    // A free promo gift is never re-priced: it is added again below only if it still applies.
     const previousExtras = parseExtraItems(order.extraItems);
     const { lines: extraLines } = await priceExtras(
-      previousExtras.map((line) =>
-        line.type === 'tester'
-          ? { type: 'tester', productId: line.product?.id, quantity: line.quantity }
-          : {
-              type: 'set',
-              setId: line.set?.id,
-              quantity: line.quantity,
-              ...(line.set?.kind === 'choice' ? { picks: (line.picks ?? []).map((p) => p.id) } : {}),
-            }
-      )
+      previousExtras
+        .filter((line) => !line.freeGift)
+        .map((line) =>
+          line.type === 'giftcard'
+            ? { type: 'giftcard', amount: line.giftCard?.amount, quantity: line.quantity }
+            : line.type === 'tester'
+            ? { type: 'tester', productId: line.product?.id, quantity: line.quantity }
+            : {
+                type: 'set',
+                setId: line.set?.id,
+                quantity: line.quantity,
+                ...(line.set?.kind === 'choice' ? { picks: (line.picks ?? []).map((p) => p.id) } : {}),
+              }
+        )
     );
     subtotal += extraLinesTotal(extraLines);
+    // Gift cards never count towards codes, free shipping or promos (lib/giftCards.ts).
+    const discountable = discountableSubtotal(subtotal, extraLines);
+    const giftCardOnly = order.shippingMethod === EMAIL_DELIVERY;
 
     if (validatedItems.length === 0 && extraLines.length === 0) return fallback;
 
@@ -123,14 +132,14 @@ export async function GET(request: Request) {
         (!promo.startsAt || now >= promo.startsAt) &&
         (!promo.endsAt || now <= promo.endsAt) &&
         (promo.usageLimitTotal === null || promo.timesUsed < promo.usageLimitTotal) &&
-        subtotal >= promo.minOrderValue;
+        discountable >= promo.minOrderValue;
 
       if (isValid && promo) {
         promoDiscount =
           promo.discountType === 'percent'
-            ? Math.min((subtotal * promo.discountValue) / 100, promo.maxDiscountAmount ?? Infinity)
+            ? Math.min((discountable * promo.discountValue) / 100, promo.maxDiscountAmount ?? Infinity)
             : promo.discountValue;
-        promoDiscount = parseFloat(Math.min(promoDiscount, subtotal).toFixed(2));
+        promoDiscount = parseFloat(Math.min(promoDiscount, discountable).toFixed(2));
         validatedPromoCode = promo.code;
         promoFreeShipping = promo.freeShipping;
       }
@@ -139,8 +148,9 @@ export async function GET(request: Request) {
     const shippingMethod = (order.shippingMethod as ShippingMethod) || 'gls';
     const baseShipping = calculateShipping(shippingMethod);
     const shippingCost =
-      promoFreeShipping || isFreeShippingEligible(subtotal, shippingMethod) ? 0 : baseShipping;
+      giftCardOnly || promoFreeShipping || isFreeShippingEligible(discountable, shippingMethod) ? 0 : baseShipping;
     const total = subtotal - promoDiscount + shippingCost;
+
 
     const lineItems: any[] = validatedItems.map((item) => ({
       price_data: {
@@ -219,7 +229,7 @@ export async function GET(request: Request) {
         shippingCost,
         total,
         promoDiscount,
-        ...(previousExtras.length > 0 ? { extraItems: JSON.stringify(extraLines) } : {}),
+        ...(previousExtras.length > 0 || extraLines.length > 0 ? { extraItems: JSON.stringify(extraLines) } : {}),
       },
     });
 

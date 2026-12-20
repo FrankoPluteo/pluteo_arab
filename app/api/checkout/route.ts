@@ -7,6 +7,7 @@ import { CHECKOUT_HOLD_MINUTES, ensureCartReservations, parseCartLines } from '@
 import { codeLookupCandidates, normalizeCode } from '@/lib/promoCode';
 import { extraStripeLineItems, priceExtras } from '@/lib/testerData';
 import { extraLinesTotal } from '@/lib/testers';
+import { discountableSubtotal, EMAIL_DELIVERY, isGiftCardOnly } from '@/lib/giftCards';
 import { unsubscribeContact } from '@/lib/resendContacts';
 import { recordCheckout, reportSyncFailure } from '@/lib/subscribers';
 
@@ -33,11 +34,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No items in cart' }, { status: 400 });
     }
 
+    // Only gift cards: the codes go out by email, so there is no delivery to choose or pay.
+    const giftCardOnly = isGiftCardOnly(items.length, extraLines);
+
     if (!customerInfo?.email || !customerInfo?.name) {
       return NextResponse.json({ error: 'Customer information is required' }, { status: 400 });
     }
 
-    if (shippingMethod === 'boxnow') {
+    if (!giftCardOnly && shippingMethod === 'boxnow') {
       if (!customerInfo.boxnowLockerId) {
         return NextResponse.json(
           { error: 'Please select a BOX NOW locker.' },
@@ -52,7 +56,7 @@ export async function POST(request: Request) {
       }
     }
 
-    if (shippingMethod === 'gls') {
+    if (!giftCardOnly && shippingMethod === 'gls') {
       if (!isCountryAllowed(customerInfo.country)) {
         return NextResponse.json(
           { error: 'We currently only ship within Croatia.' },
@@ -153,10 +157,13 @@ export async function POST(request: Request) {
       };
     });
     subtotal += extraLinesTotal(extraLines);
+    // What codes, free shipping and promos are based on: gift cards never count.
+    const discountable = discountableSubtotal(subtotal, extraLines);
 
-    // Validate and append tester item (free, no reservation required)
+    // Validate and append tester item (free, no reservation required). Nothing ships with
+    // a gift-card-only order, so it gets none.
     let testerItem: any = null;
-    if (tester?.product?.id) {
+    if (tester?.product?.id && !giftCardOnly) {
       const dbTester = await prisma.product.findUnique({
         where: { id: tester.product.id },
         include: { brand: true },
@@ -198,7 +205,7 @@ export async function POST(request: Request) {
         (!promo.startsAt || nowCheck >= promo.startsAt) &&
         (!promo.endsAt || nowCheck <= promo.endsAt) &&
         (promo.usageLimitTotal === null || promo.timesUsed < promo.usageLimitTotal) &&
-        subtotal >= promo.minOrderValue;
+        discountable >= promo.minOrderValue;
 
       if (isValid && promo) {
         if (promo.usageLimitPerUser !== null) {
@@ -228,14 +235,15 @@ export async function POST(request: Request) {
         }
 
         if (promo.discountType === 'percent') {
-          promoDiscount = (subtotal * promo.discountValue) / 100;
+          promoDiscount = (discountable * promo.discountValue) / 100;
           if (promo.maxDiscountAmount !== null) {
             promoDiscount = Math.min(promoDiscount, promo.maxDiscountAmount);
           }
         } else {
+          // Fixed amount, e.g. a gift card: never more than what it can come off.
           promoDiscount = promo.discountValue;
         }
-        promoDiscount = parseFloat(Math.min(promoDiscount, subtotal).toFixed(2));
+        promoDiscount = parseFloat(Math.min(promoDiscount, discountable).toFixed(2));
         validatedPromoCode = promo.code;
         promoFreeShipping = promo.freeShipping;
       }
@@ -253,22 +261,28 @@ export async function POST(request: Request) {
       });
       if (affiliate && affiliate.status === 'active') {
         validatedAffiliateCode = affiliate.affiliateCode;
-        affiliateDiscount = parseFloat((subtotal * AFFILIATE_DISCOUNT_RATE).toFixed(2));
+        affiliateDiscount = parseFloat((discountable * AFFILIATE_DISCOUNT_RATE).toFixed(2));
       }
     }
+    // A gift card code plus a partner code can't take the products below zero.
+    affiliateDiscount = parseFloat(Math.max(0, Math.min(affiliateDiscount, discountable - promoDiscount)).toFixed(2));
 
     const baseShipping = calculateShipping(shippingMethod);
-    const shippingCost = (promoFreeShipping || isFreeShippingEligible(subtotal, shippingMethod)) ? 0 : baseShipping;
+    const shippingCost =
+      giftCardOnly || promoFreeShipping || isFreeShippingEligible(discountable, shippingMethod) ? 0 : baseShipping;
     const total = subtotal - promoDiscount - affiliateDiscount + shippingCost;
+
 
     const orderNumber = `PLA-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
 
-    const shippingAddress =
-      shippingMethod === 'boxnow'
+    const shippingAddress = giftCardOnly
+      ? 'E-pošta (poklon bon)'
+      : shippingMethod === 'boxnow'
         ? `BOX NOW: ${customerInfo.boxnowLockerAddress || customerInfo.boxnowLockerId}`
         : customerInfo.address;
-    const shippingCity = shippingMethod === 'boxnow' ? '' : customerInfo.city;
-    const shippingZip = shippingMethod === 'boxnow' ? '' : customerInfo.zip;
+    const shippingCity = giftCardOnly || shippingMethod === 'boxnow' ? '' : customerInfo.city;
+    const shippingZip = giftCardOnly || shippingMethod === 'boxnow' ? '' : customerInfo.zip;
+    const deliveryMethod = giftCardOnly ? EMAIL_DELIVERY : shippingMethod;
 
     const order = await prisma.order.create({
       data: {
@@ -280,10 +294,10 @@ export async function POST(request: Request) {
         shippingCity,
         shippingZip,
         shippingCountry: 'HR',
-        shippingMethod,
-        boxnowLockerId: shippingMethod === 'boxnow' ? customerInfo.boxnowLockerId : null,
+        shippingMethod: deliveryMethod,
+        boxnowLockerId: deliveryMethod === 'boxnow' ? customerInfo.boxnowLockerId : null,
         boxnowLockerAddress:
-          shippingMethod === 'boxnow' ? customerInfo.boxnowLockerAddress : null,
+          deliveryMethod === 'boxnow' ? customerInfo.boxnowLockerAddress : null,
         items: JSON.stringify(validatedItems),
         testerItem: testerItem ? JSON.stringify(testerItem) : undefined,
         extraItems: extraLines.length > 0 ? JSON.stringify(extraLines) : undefined,

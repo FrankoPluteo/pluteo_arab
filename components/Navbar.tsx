@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useCart } from '@/lib/store';
 import { useLanguage } from '@/lib/languageContext';
 import NavSearch from './NavSearch';
-import { discoverySetsPath, seasonPath, shopPath, testersPath } from '@/lib/urls';
+import { discoverySetsPath, giftCardsPath, seasonPath, shopPath, testersPath } from '@/lib/urls';
 import { SEASON_SLUGS } from '@/lib/seasons';
 import styles from '@/styles/navbar.module.css';
 import logoicon from '../public/Pluteo Logo Icon.svg';
@@ -51,12 +51,13 @@ export default function Navbar() {
 
   const isTransparent = isHome && !isScrolledPastHero;
 
-  // SHOP opens a dropdown: perfumes, 5 ml testers, discovery sets, and a "search by
-  // season" submenu listing the four seasons.
+  // SHOP opens a dropdown: perfumes, 5 ml testers, discovery sets, gift cards, and a
+  // "search by season" submenu listing the four seasons.
   const shopLinks = [
     { href: shopPath(), label: t.nav.products },
     { href: testersPath(), label: t.nav.testers },
     { href: discoverySetsPath(), label: t.nav.discoverySets },
+    { href: giftCardsPath(), label: t.nav.giftCards },
   ];
 
   const seasonLinks = SEASON_SLUGS.map((season) => ({ href: seasonPath(season), label: t.seasons[season] }));

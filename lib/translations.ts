@@ -8,6 +8,7 @@ export const translations = {
       products: 'Products',
       testers: 'Testers',
       discoverySets: 'Discovery sets',
+      giftCards: 'Gift cards',
       bySeason: 'Search by season',
       findYourScent: 'Find your scent',
       about: 'About',
@@ -20,6 +21,25 @@ export const translations = {
       searchNotFound: (term: string) => `We couldn't find "${term}"`,
       searchSuggestions: 'Our bestsellers',
     },
+    giftCards: {
+      title: 'Gift cards',
+      intro: 'Give a scent they choose themselves. The gift card arrives by email as a one-time code worth its amount, to use on any Pluteo order.',
+      cardName: (amount: number) => `Gift card ${amount} €`,
+      kind: 'Gift card',
+      description: (amount: number) => `A one-time code that takes ${amount} € off any order.`,
+      howTitle: 'How it works',
+      how: [
+        'Pay for the gift card like any order.',
+        'Right after payment you get the code by email. Forward it, or print it.',
+        'The code is entered in the cart and takes the full amount off that order.',
+      ],
+      validity: (months: number) => `Valid for ${months} months from purchase. One-time use: whatever the order does not use is not kept.`,
+      deliveredByEmail: 'Code delivered by email',
+      emailDelivery: 'Delivered by email',
+      emailDeliveryNote: 'Your gift card code arrives by email right after payment. There is nothing to ship.',
+      notDiscounted: 'Discount codes and free shipping do not apply to gift cards.',
+    },
+
     testers: {
       testerLabel: 'Tester 5 ml',
       setMeta: (set: { kind: string; picks: unknown[] }) =>
@@ -618,6 +638,7 @@ export const translations = {
       products: 'Proizvodi',
       testers: 'Testeri',
       discoverySets: 'Discovery setovi',
+      giftCards: 'Poklon bonovi',
       bySeason: 'Pretraži po sezoni',
       findYourScent: 'Pronađite svoj miris',
       about: 'Pluteo',
@@ -630,6 +651,25 @@ export const translations = {
       searchNotFound: (term: string) => `Nismo pronašli „${term}“`,
       searchSuggestions: 'Naši najprodavaniji',
     },
+    giftCards: {
+      title: 'Poklon bonovi',
+      intro: 'Pokloni miris koji će sami odabrati. Poklon bon stiže e-poštom kao jednokratni kod u vrijednosti bona, za bilo koju narudžbu na Pluteu.',
+      cardName: (amount: number) => `Poklon bon ${amount} €`,
+      kind: 'Poklon bon',
+      description: (amount: number) => `Jednokratni kod koji umanjuje bilo koju narudžbu za ${amount} €.`,
+      howTitle: 'Kako funkcionira',
+      how: [
+        'Platiš poklon bon kao i svaku narudžbu.',
+        'Odmah nakon plaćanja kod stiže e-poštom. Proslijedi ga ili ispiši.',
+        'Kod se upisuje u košarici i umanjuje tu narudžbu za puni iznos bona.',
+      ],
+      validity: (months: number) => `Vrijedi ${months} mjeseci od kupnje. Jednokratan je: iznos koji narudžba ne iskoristi ne prenosi se.`,
+      deliveredByEmail: 'Kod stiže e-poštom',
+      emailDelivery: 'Dostava e-poštom',
+      emailDeliveryNote: 'Kod poklon bona stiže e-poštom odmah nakon plaćanja. Ništa se ne šalje poštom.',
+      notDiscounted: 'Kodovi za popust i besplatna dostava ne vrijede za poklon bonove.',
+    },
+
     testers: {
       testerLabel: 'Tester 5 ml',
       setMeta: (set: { kind: string; picks: unknown[] }) =>

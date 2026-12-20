@@ -9,6 +9,7 @@ import styles from '@/styles/checkout.module.css';
 import { calculateShipping, isFreeShippingEligible, ShippingMethod } from '@/lib/shipping';
 import { useLanguage } from '@/lib/languageContext';
 import { setName } from '@/lib/testers';
+import { discountableSubtotal, isGiftCardOnly } from '@/lib/giftCards';
 
 export default function CheckoutPage() {
   const { items, extras, getTotalPrice, promoCode, promoDiscount, promoFreeShipping, affiliateCode, affiliateDiscountRate } = useCart();
@@ -43,10 +44,15 @@ export default function CheckoutPage() {
   }
 
   const subtotal = getTotalPrice();
-  const affiliateDiscount = parseFloat((subtotal * affiliateDiscountRate).toFixed(2));
+  // Gift cards never count towards codes or free shipping (lib/giftCards.ts).
+  const discountable = discountableSubtotal(subtotal, extras);
+  const giftCardOnly = isGiftCardOnly(items.length, extras);
+  const affiliateDiscount = parseFloat(
+    Math.max(0, Math.min(discountable * affiliateDiscountRate, discountable - promoDiscount)).toFixed(2)
+  );
   const baseShipping = calculateShipping(shippingMethod);
-  const autoFreeShipping = isFreeShippingEligible(subtotal, shippingMethod);
-  const shippingCost = (promoFreeShipping || autoFreeShipping) ? 0 : baseShipping;
+  const autoFreeShipping = isFreeShippingEligible(discountable, shippingMethod);
+  const shippingCost = (giftCardOnly || promoFreeShipping || autoFreeShipping) ? 0 : baseShipping;
   const total = subtotal - promoDiscount - affiliateDiscount + shippingCost;
 
   return (
@@ -86,12 +92,19 @@ export default function CheckoutPage() {
                 <div key={extra.lineId} className={styles.summaryItem}>
                   <div className={styles.itemInfo}>
                     <p className={styles.itemName}>
-                      {extra.type === 'tester'
+                      {extra.type === 'giftcard'
+                        ? t.giftCards.cardName(extra.amount)
+                        : extra.type === 'tester'
                         ? `${extra.brandName} - ${extra.name}`
                         : setName(extra, language)}
                     </p>
                     <p className={styles.itemMeta}>
-                      {extra.type === 'tester' ? t.testers.testerLabel : t.testers.setMeta(extra)} × {extra.quantity}
+                      {extra.type === 'giftcard'
+                        ? t.giftCards.deliveredByEmail
+                        : extra.type === 'tester'
+                        ? t.testers.testerLabel
+                        : t.testers.setMeta(extra)}{' '}
+                      × {extra.quantity}
                     </p>
                   </div>
                   <p className={styles.itemPrice}>€{(extra.price * extra.quantity).toFixed(2)}</p>
@@ -117,9 +130,15 @@ export default function CheckoutPage() {
                 </div>
               )}
               <div className={styles.totalRow}>
-                <span>{t.checkout.shipping} ({shippingMethod === 'boxnow' ? 'BOX NOW' : 'GLS'})</span>
                 <span>
-                  {(promoFreeShipping || autoFreeShipping) ? (
+                  {giftCardOnly
+                    ? t.giftCards.emailDelivery
+                    : `${t.checkout.shipping} (${shippingMethod === 'boxnow' ? 'BOX NOW' : 'GLS'})`}
+                </span>
+                <span>
+                  {giftCardOnly ? (
+                    t.checkout.free
+                  ) : (promoFreeShipping || autoFreeShipping) ? (
                     <><s style={{ color: '#aaa', marginRight: 4 }}>€{baseShipping.toFixed(2)}</s> {t.checkout.free}</>
                   ) : (
                     `€${shippingCost.toFixed(2)}`

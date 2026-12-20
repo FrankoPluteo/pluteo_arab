@@ -84,6 +84,15 @@ export type CartExtra =
       quantity: number;
       /** Choice sets: the customer's picks. Fixed sets: the contents, for display. */
       picks: TesterPick[];
+    }
+  | {
+      lineId: string;
+      /** A gift card (lib/giftCards.ts); price is its amount. */
+      type: 'giftcard';
+      amount: number;
+      image: string | null;
+      price: number;
+      quantity: number;
     };
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
@@ -94,6 +103,7 @@ export type NewCartExtra = DistributiveOmit<CartExtra, 'lineId' | 'quantity'>;
 /** The same choice set with the same perfumes is one cart line with a quantity. */
 export function extraLineKey(extra: NewCartExtra): string {
   if (extra.type === 'tester') return `tester:${extra.productId}`;
+  if (extra.type === 'giftcard') return `giftcard:${extra.amount}`;
   const picks = extra.kind === 'choice' ? extra.picks.map((p) => p.id).sort().join(',') : '';
   return `set:${extra.setId}:${picks}`;
 }
@@ -105,7 +115,7 @@ export function setName(set: { name: string; nameHr: string | null }, language: 
 
 /** A tester or set line as stored on the order (Order.extraItems), priced by the server. */
 export interface ExtraOrderLine {
-  type: 'tester' | 'set';
+  type: 'tester' | 'set' | 'giftcard';
   /** Croatian label for the invoice, Stripe and the shop's own email. */
   label: string;
   quantity: number;
@@ -117,6 +127,10 @@ export interface ExtraOrderLine {
   set?: { id: string; slug: string; kind: TesterSetKind; name: string; nameHr: string | null };
   /** What to pack. For a mystery set the customer never sees these. Empty: we choose when packing. */
   picks?: { id: string; name: string; brandName: string }[];
+  /** Gift card lines: the amount, and once paid the codes made for it (one per card). */
+  giftCard?: { amount: number; codes?: { code: string; expiresAt: string }[] };
+  /** A free gift from a promotion (unitPrice 0): never invoiced, never re-priced. */
+  freeGift?: boolean;
 }
 
 /** Reads Order.extraItems, which is stored as a JSON string like Order.items. */

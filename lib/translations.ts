@@ -165,6 +165,25 @@ export const translations = {
       seeAlternatives: 'see similar scents in stock',
       similarTitle: 'Similar scents',
       alternativesTitle: 'Sold out: similar scents in stock',
+      performance: 'Performance',
+      duration: 'Longevity',
+      projection: 'Projection',
+      perSpray: 'per spray',
+      perSprayNote: '1 spray = 0.1 ml',
+      durationRatings: {
+        excellent: 'Excellent',
+        veryGood: 'Very good',
+        good: 'Good',
+        solid: 'Solid',
+        short: 'Short',
+      },
+      projectionRatings: {
+        strong: 'Strong',
+        noticeable: 'Noticeable',
+        moderate: 'Moderate',
+        soft: 'Soft',
+        barely: 'Barely noticeable',
+      },
     },
 
     seasons: {
@@ -755,6 +774,25 @@ export const translations = {
       seeAlternatives: 'pogledajte slične mirise na zalihi',
       similarTitle: 'Slični mirisi',
       alternativesTitle: 'Rasprodano: slični mirisi na zalihi',
+      performance: 'Izvedba',
+      duration: 'Trajanje',
+      projection: 'Projekcija',
+      perSpray: 'po špricu',
+      perSprayNote: '1 špric = 0,1 ml',
+      durationRatings: {
+        excellent: 'Izvrsno',
+        veryGood: 'Vrlo dobro',
+        good: 'Dobro',
+        solid: 'Solidno',
+        short: 'Kratko',
+      },
+      projectionRatings: {
+        strong: 'Snažna',
+        noticeable: 'Izražena',
+        moderate: 'Umjerena',
+        soft: 'Blaga',
+        barely: 'Jedva primjetna',
+      },
     },
 
     seasons: {

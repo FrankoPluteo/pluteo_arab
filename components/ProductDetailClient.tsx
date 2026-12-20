@@ -10,6 +10,8 @@ import { productProps, track } from '@/lib/analytics';
 import { SHOW_REVIEWS } from '@/lib/reviews';
 import { normalizeGender, productHeading } from '@/lib/productText';
 import { SEASON_SLUGS } from '@/lib/seasons';
+import { TESTER_SIZE_ML } from '@/lib/testers';
+import { getDurationRating, getProjectionRating } from '@/lib/performance-rating';
 import { brandPath, seasonPath, shopPath } from '@/lib/urls';
 import ReviewSummary from './ReviewSummary';
 import ProductCard from './ProductCard';
@@ -38,6 +40,40 @@ const RELATED_ID = 'slicni-mirisi';
 // After an add the button reads "✓ Added" and stays locked this long. A customer unsure
 // whether the first tap worked added the same perfume 5 times, then tapped − 9 times.
 const ADDED_LOCK_MS = 2000;
+
+/** One spray of perfume, for the price-per-spray stat. */
+const SPRAY_ML = 0.1;
+
+/** Euros per spray: tenths of a cent below 10 cents (0.040 €), else cents (0.12 €). */
+function formatPerSpray(price: number, ml: number): string | null {
+  if (!(price > 0) || !(ml > 0)) return null;
+  const perSpray = price / (ml / SPRAY_ML);
+  return perSpray < 0.1 ? perSpray.toFixed(3) : perSpray.toFixed(2);
+}
+
+/** A 1–100 rating (duration, projection), or null when it isn't set or is out of range. */
+function ratingValue(value: number | null | undefined): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  if (value < 1 || value > 100) return null;
+  return Math.round(value);
+}
+
+/**
+ * One performance row: the row name, then the rating word in its colour. The score itself
+ * is not shown, only given to screen readers and the hover title.
+ */
+function RatingRow({ label, value, word, color }: { label: string; value: number; word: string; color: string }) {
+  const full = `${label}: ${value}/100`;
+  return (
+    <div className={styles.ratingRow}>
+      <span className={styles.ratingLabel}>{label}</span>
+      <span className={styles.ratingWord} style={{ color }} title={full} aria-label={`${full}, ${word}`}>
+        <span className={styles.ratingDot} aria-hidden="true" />
+        {word}
+      </span>
+    </div>
+  );
+}
 
 export default function ProductDetailClient({ product, related = [], tester = null }: ProductDetailClientProps) {
   const [selectedImage, setSelectedImage] = useState(0);
@@ -160,6 +196,15 @@ export default function ProductDetailClient({ product, related = [], tester = nu
     gender === 'male' ? t.product.genderMale : gender === 'female' ? t.product.genderFemale : t.product.genderUnisex;
   // Spring to winter order, whatever order they were saved in.
   const seasons = SEASON_SLUGS.filter((slug) => product.season?.includes(slug.toUpperCase()));
+  const duration = ratingValue(product.duration);
+  const projection = ratingValue(product.projection);
+  const durationRating = duration !== null ? getDurationRating(duration) : null;
+  const projectionRating = projection !== null ? getProjectionRating(projection) : null;
+  // Follows the chosen option: the bottle at its final price, or the 5 ml tester.
+  const perSpray =
+    testerSelected && tester
+      ? formatPerSpray(tester.price, TESTER_SIZE_ML)
+      : formatPerSpray(finalPrice, product.size);
 
   return (
     <div className={styles.productContainer}>
@@ -336,6 +381,12 @@ export default function ProductDetailClient({ product, related = [], tester = nu
                 )}
               </>
             )}
+            {perSpray && (
+              <span className={styles.perSpray} title={t.product.perSprayNote}>
+                <span className={styles.perSprayAmount}>{perSpray} &euro;</span> {t.product.perSpray}
+                <span className={styles.perSprayNote}>{t.product.perSprayNote}</span>
+              </span>
+            )}
           </div>
 
           <NewsletterDiscount />
@@ -415,6 +466,28 @@ export default function ProductDetailClient({ product, related = [], tester = nu
             <section className={styles.description}>
               <h2 className={styles.sectionHeading}>{t.product.fragranceProfile}</h2>
               <p>{displayFragranceProfiles.join(', ')}</p>
+            </section>
+          )}
+
+          {(duration !== null || projection !== null) && (
+            <section className={styles.performance}>
+              <h2 className={styles.sectionHeading}>{t.product.performance}</h2>
+              {duration !== null && durationRating && (
+                <RatingRow
+                  label={t.product.duration}
+                  value={duration}
+                  word={t.product.durationRatings[durationRating.key]}
+                  color={durationRating.color}
+                />
+              )}
+              {projection !== null && projectionRating && (
+                <RatingRow
+                  label={t.product.projection}
+                  value={projection}
+                  word={t.product.projectionRatings[projectionRating.key]}
+                  color={projectionRating.color}
+                />
+              )}
             </section>
           )}
 

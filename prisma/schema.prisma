@@ -52,6 +52,10 @@ model Product {
   inspiration       String?           // original perfume this one is inspired by; null = original scent
   // Seasons the scent suits best; any combination, empty = not set yet
   season            Season[]          @default([])
+  // How long the scent lasts and how far it projects, each 1–100; null = not rated yet.
+  // Shown as bars on the product page; set in /admin/products.
+  duration          Int?
+  projection        Int?
   // Position in every shop list (/products, home rows, gift pages), lowest first. Set in /admin/products/order.
   sortOrder         Int               @default(0)
   cost              ProductCost?

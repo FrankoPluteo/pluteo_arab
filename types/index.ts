@@ -29,6 +29,10 @@ export interface Product {
   inspiration?: string | null;
   /** Seasons the scent suits best: SPRING, SUMMER, AUTUMN, WINTER (see lib/seasons.ts). */
   season?: string[];
+  /** How long the scent lasts, 1–100; null when not rated yet. */
+  duration?: number | null;
+  /** How far the scent projects, 1–100; null when not rated yet. */
+  projection?: number | null;
   reviewCount?: number;
   averageRating?: number;
   createdAt: Date;

@@ -18,6 +18,9 @@ interface ProductRow {
   isGiftMen: boolean;
   isGiftWomen: boolean;
   isSpotlight: boolean;
+  /** 1–100 ratings shown as bars on the product page; null = not rated yet. */
+  duration: number | null;
+  projection: number | null;
 }
 
 type GiftFlag = 'isGiftMen' | 'isGiftWomen';
@@ -29,6 +32,22 @@ interface Draft {
   /** The same discount as a % of the price; kept in step with `discount` both ways. */
   percent: string;
   stock: string;
+  /** 1–100, or empty for "not rated". */
+  duration: string;
+  projection: string;
+}
+
+type Rating = 'duration' | 'projection';
+
+/** A rating field: empty means not rated (null), else a whole number 1–100. */
+function parseRating(value: string): { value: number | null; valid: boolean } {
+  if (value.trim() === '') return { value: null, valid: true };
+  const n = Number(value);
+  return { value: n, valid: Number.isInteger(n) && n >= 1 && n <= 100 };
+}
+
+function ratingText(value: number | null): string {
+  return value === null ? '' : String(value);
 }
 
 /** Discount as a % of the price, to one decimal, e.g. "30" or "12.5". */
@@ -37,12 +56,20 @@ function percentOf(discount: number, price: number): string {
   return String(Math.round((discount / price) * 1000) / 10);
 }
 
-function draftFrom(row: { price: number; discountAmount: number; stock: number }): Draft {
+function draftFrom(row: {
+  price: number;
+  discountAmount: number;
+  stock: number;
+  duration: number | null;
+  projection: number | null;
+}): Draft {
   return {
     price: String(row.price),
     discount: String(row.discountAmount),
     percent: percentOf(row.discountAmount, row.price),
     stock: String(row.stock),
+    duration: ratingText(row.duration),
+    projection: ratingText(row.projection),
   };
 }
 
@@ -149,6 +176,8 @@ export default function AdminStockPricePage() {
           isGiftMen: Boolean(p.isGiftMen),
           isGiftWomen: Boolean(p.isGiftWomen),
           isSpotlight: Boolean(p.isSpotlight),
+          duration: p.duration ?? null,
+          projection: p.projection ?? null,
         }));
         rows.sort((a, b) => a.brandName.localeCompare(b.brandName) || a.name.localeCompare(b.name));
         setProducts(rows);
@@ -223,6 +252,8 @@ export default function AdminStockPricePage() {
     const discount = parseFloat(draft.discount);
     const percent = parseFloat(draft.percent);
     const stock = Number(draft.stock);
+    const duration = parseRating(draft.duration);
+    const projection = parseRating(draft.projection);
     const priceValid = Number.isFinite(price) && price >= 0 && draft.price.trim() !== '';
     return {
       price,
@@ -234,6 +265,10 @@ export default function AdminStockPricePage() {
         Number.isFinite(discount) && discount >= 0 && draft.discount.trim() !== '' && (!priceValid || discount <= price),
       percentValid: Number.isFinite(percent) && percent >= 0 && percent <= 100 && draft.percent.trim() !== '',
       stockValid: Number.isInteger(stock) && stock >= 0 && draft.stock.trim() !== '',
+      duration: duration.value,
+      projection: projection.value,
+      durationValid: duration.valid,
+      projectionValid: projection.valid,
     };
   }
 
@@ -243,7 +278,9 @@ export default function AdminStockPricePage() {
     return (
       draft.price !== String(row.price) ||
       draft.discount !== String(row.discountAmount) ||
-      draft.stock !== String(row.stock)
+      draft.stock !== String(row.stock) ||
+      draft.duration.trim() !== ratingText(row.duration) ||
+      draft.projection.trim() !== ratingText(row.projection)
     );
   }
 
@@ -254,8 +291,19 @@ export default function AdminStockPricePage() {
 
   async function save(row: ProductRow) {
     const parsed = parsedDraft(row.id);
-    if (!parsed || !parsed.priceValid || !parsed.discountValid || !parsed.percentValid || !parsed.stockValid) {
-      setRowStatus((r) => ({ ...r, [row.id]: { type: 'error', msg: 'Enter a valid price, discount and stock first.' } }));
+    if (
+      !parsed ||
+      !parsed.priceValid ||
+      !parsed.discountValid ||
+      !parsed.percentValid ||
+      !parsed.stockValid ||
+      !parsed.durationValid ||
+      !parsed.projectionValid
+    ) {
+      setRowStatus((r) => ({
+        ...r,
+        [row.id]: { type: 'error', msg: 'Enter a valid price, discount, stock and ratings (1–100) first.' },
+      }));
       return;
     }
 
@@ -266,14 +314,29 @@ export default function AdminStockPricePage() {
       const res = await fetch(`/api/admin/products/${row.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ price: parsed.price, discountAmount: parsed.discount, stock: parsed.stock }),
+        body: JSON.stringify({
+          price: parsed.price,
+          discountAmount: parsed.discount,
+          stock: parsed.stock,
+          duration: parsed.duration,
+          projection: parsed.projection,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Save failed.');
 
       setProducts((prev) =>
         prev.map((p) =>
-          p.id === row.id ? { ...p, price: data.price, discountAmount: data.discountAmount, stock: data.stock } : p
+          p.id === row.id
+            ? {
+                ...p,
+                price: data.price,
+                discountAmount: data.discountAmount,
+                stock: data.stock,
+                duration: data.duration,
+                projection: data.projection,
+              }
+            : p
         )
       );
       setDrafts((d) => ({ ...d, [row.id]: draftFrom(data) }));
@@ -411,6 +474,8 @@ export default function AdminStockPricePage() {
                   <th>Discount (€)</th>
                   <th>Discount (%)</th>
                   <th>Stock</th>
+                  <th title="How long the scent lasts, 1–100. Empty hides the bar.">Duration</th>
+                  <th title="How far the scent projects, 1–100. Empty hides the bar.">Projection</th>
                   <th aria-hidden="true"></th>
                   <th>Gift page</th>
                   <th>Spotlight</th>
@@ -433,7 +498,9 @@ export default function AdminStockPricePage() {
                     !!parsed?.priceValid &&
                     !!parsed?.discountValid &&
                     !!parsed?.percentValid &&
-                    !!parsed?.stockValid;
+                    !!parsed?.stockValid &&
+                    !!parsed?.durationValid &&
+                    !!parsed?.projectionValid;
 
                   return (
                     <tr key={row.id}>
@@ -519,6 +586,28 @@ export default function AdminStockPricePage() {
                           {parsed && !parsed.stockValid && <span className={s.fieldError}>Invalid</span>}
                         </div>
                       </td>
+                      {(['duration', 'projection'] as Rating[]).map((rating) => {
+                        const valid = rating === 'duration' ? parsed?.durationValid : parsed?.projectionValid;
+                        return (
+                          <td key={rating}>
+                            <div className={s.editCell}>
+                              <input
+                                className={`${s.input} ${parsed && !valid ? s.inputInvalid : ''}`}
+                                type="number"
+                                step="1"
+                                min={1}
+                                max={100}
+                                placeholder="—"
+                                value={draft[rating]}
+                                onChange={(e) => setDraft(row.id, rating, e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && canSave && save(row)}
+                                aria-label={`${rating === 'duration' ? 'Duration' : 'Projection'} (1–100) for ${row.name}`}
+                              />
+                              {parsed && !valid && <span className={s.fieldError}>1–100</span>}
+                            </div>
+                          </td>
+                        );
+                      })}
                       <td className={s.productActionsCell}>
                         <div className={s.productActionsRow}>
                           <button className={s.saveBtn} onClick={() => save(row)} disabled={!canSave}>

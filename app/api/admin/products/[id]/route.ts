@@ -11,8 +11,8 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-// PATCH /api/admin/products/:id — update price, discount, stock, the gift-page flags
-// and/or the homepage spotlight only.
+// PATCH /api/admin/products/:id — update price, discount, stock, the gift-page flags,
+// the homepage spotlight and/or the duration and projection ratings only.
 // Protected by middleware.ts (admin_token cookie, checked for every /api/admin/* route).
 export async function PATCH(
   request: Request,
@@ -31,6 +31,8 @@ export async function PATCH(
       isGiftMen?: boolean;
       isGiftWomen?: boolean;
       isSpotlight?: boolean;
+      duration?: number | null;
+      projection?: number | null;
     } = {};
 
     if ('price' in body) {
@@ -76,6 +78,20 @@ export async function PATCH(
       }
     }
 
+    // 1–100 ratings shown as bars on the product page; null clears one.
+    for (const rating of ['duration', 'projection'] as const) {
+      if (rating in body) {
+        const value = body[rating];
+        if (value !== null && (!isFiniteNumber(value) || !Number.isInteger(value) || value < 1 || value > 100)) {
+          return NextResponse.json(
+            { error: `${rating} must be a whole number from 1 to 100, or empty.` },
+            { status: 400 }
+          );
+        }
+        data[rating] = value;
+      }
+    }
+
     if (Object.keys(data).length === 0) {
       return NextResponse.json({ error: 'No fields provided.' }, { status: 400 });
     }
@@ -107,6 +123,8 @@ export async function PATCH(
       isGiftMen: true,
       isGiftWomen: true,
       isSpotlight: true,
+      duration: true,
+      projection: true,
     } as const;
 
     // Only one product can hold the homepage spotlight, so taking it clears every other.
@@ -125,7 +143,7 @@ export async function PATCH(
 
     console.log(`[admin] Product ${product.id} (${product.name}) updated:`, data);
 
-    // Price, discount, stock, gift flags and the spotlight all show on cached pages.
+    // Price, discount, stock, gift flags, the spotlight and the ratings all show on cached pages.
     revalidateStorefront();
 
     return NextResponse.json(product);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { useCart, useCartHydrated } from '@/lib/store';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
@@ -14,6 +15,8 @@ import { useCartPrefill, codeProblemKey, noticeForProblem, type CodeNotice } fro
 import { productProps, track, trackPromo } from '@/lib/analytics';
 import { normalizeCode } from '@/lib/promoCode';
 import { setName } from '@/lib/testers';
+import { discountableSubtotal, isGiftCardOnly } from '@/lib/giftCards';
+import FreeSetPromoNote from '@/components/FreeSetPromoNote'; // FREE-SET-PROMO
 
 /** 6,00 € in Croatian, €6.00 in English. */
 function formatEuro(amount: number, language: string): string {
@@ -52,7 +55,9 @@ export default function CartPage() {
     affiliateDiscountRate,
     applyAffiliate,
     removeAffiliate,
+    setTester,
   } = useCart();
+  const router = useRouter();
 
   const { t, language } = useLanguage();
   const [codeInput, setCodeInput] = useState('');
@@ -292,13 +297,29 @@ export default function CartPage() {
   }
 
   const subtotal = getTotalPrice();
-  const affiliateDiscount = parseFloat((subtotal * affiliateDiscountRate).toFixed(2));
+  // Gift cards never count towards codes, free shipping or promos; the server does the same.
+  const discountable = discountableSubtotal(subtotal, extras);
+  const giftCardOnly = isGiftCardOnly(items.length, extras);
+  const affiliateDiscount = parseFloat(
+    Math.max(0, Math.min(discountable * affiliateDiscountRate, discountable - promoDiscount)).toFixed(2)
+  );
   const baseShipping = calculateShipping('boxnow');
-  const autoFreeShipping = isFreeShippingEligible(subtotal, 'boxnow');
-  const shippingCost = (promoFreeShipping || autoFreeShipping) ? 0 : baseShipping;
+  const autoFreeShipping = isFreeShippingEligible(discountable, 'boxnow');
+  // Only gift cards: delivered by email, nothing to ship.
+  const shippingCost = (giftCardOnly || promoFreeShipping || autoFreeShipping) ? 0 : baseShipping;
   const total = subtotal - promoDiscount - affiliateDiscount + shippingCost;
-  const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-  const freeShippingProgress = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
+  const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - discountable);
+  const freeShippingProgress = Math.min(100, (discountable / FREE_SHIPPING_THRESHOLD) * 100);
+
+  /** Gift-card-only carts skip the free tester offer: nothing ships to put it in. */
+  function goToCheckout() {
+    if (giftCardOnly) {
+      setTester(null);
+      router.push('/checkout');
+      return;
+    }
+    setShowTesterModal(true);
+  }
 
   const itemsSignature = items.map((i) => `${i.product.id}:${i.quantity}`).join('|');
 
@@ -316,7 +337,7 @@ export default function CartPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             code: promoCode,
-            subtotal,
+            subtotal: discountable,
             cartItems: items.map((item) => ({ product: { name: item.product.name } })),
           }),
         });
@@ -353,7 +374,7 @@ export default function CartPage() {
     return () => {
       cancelled = true;
     };
-  }, [promoCode, subtotal, itemsSignature, prefill.pending]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [promoCode, discountable, itemsSignature, prefill.pending]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const notice = codeNotice ?? (linkNoticeHidden ? null : prefill.codeNotice);
   const codeNoticeText =
@@ -406,7 +427,7 @@ export default function CartPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           code,
-          subtotal,
+          subtotal: discountable,
           cartItems: items.map((item) => ({ product: { name: item.product.name } })),
         }),
       });
@@ -605,12 +626,25 @@ export default function CartPage() {
             {extras.map((extra) => (
               <div key={extra.lineId} className={styles.cartItem}>
                 <div className={styles.itemImage}>
-                  {extra.image && <img src={extra.image} alt={extra.name} />}
+                  {extra.image && (
+                    <img
+                      src={extra.image}
+                      alt={extra.type === 'giftcard' ? t.giftCards.cardName(extra.amount) : extra.name}
+                      // A gift card photo is landscape: wider than the bottle photos
+                      style={extra.type === 'giftcard' ? { width: '88%' } : undefined}
+                    />
+                  )}
                 </div>
 
                 <div className={styles.itemDetails}>
                   <div>
-                    {extra.type === 'tester' ? (
+                    {extra.type === 'giftcard' ? (
+                      <>
+                        <p className={styles.itemBrand}>{t.giftCards.kind}</p>
+                        <h3 className={styles.itemName}>{t.giftCards.cardName(extra.amount)}</h3>
+                        <p className={styles.itemMeta}>{t.giftCards.deliveredByEmail}</p>
+                      </>
+                    ) : extra.type === 'tester' ? (
                       <>
                         <p className={styles.itemBrand}>{extra.brandName}</p>
                         <h3 className={styles.itemName}>{extra.name}</h3>
@@ -661,7 +695,9 @@ export default function CartPage() {
           <div className={styles.orderSummary}>
             <h2>{t.cart.orderSummary}</h2>
 
-            {!promoFreeShipping && (
+            <FreeSetPromoNote discountableSubtotal={discountable} variant="cart" /> {/* FREE-SET-PROMO */}
+
+            {!promoFreeShipping && !giftCardOnly && (
               <div className={styles.freeShippingBar}>
                 <p className={styles.freeShippingText}>
                   {autoFreeShipping
@@ -775,10 +811,10 @@ export default function CartPage() {
 
             <div className={styles.summaryRow}>
               <span className={styles.summaryLabel}>
-                {t.checkout.shipping} (BOX NOW)
+                {giftCardOnly ? t.giftCards.emailDelivery : `${t.checkout.shipping} (BOX NOW)`}
               </span>
-              <span className={`${styles.summaryValue} ${(promoFreeShipping || autoFreeShipping) ? styles.discountValue : ''}`}>
-                {(promoFreeShipping || autoFreeShipping)
+              <span className={`${styles.summaryValue} ${(giftCardOnly || promoFreeShipping || autoFreeShipping) ? styles.discountValue : ''}`}>
+                {(giftCardOnly || promoFreeShipping || autoFreeShipping)
                   ? t.checkout.free
                   : `€${shippingCost.toFixed(2)}`}
               </span>
@@ -793,7 +829,7 @@ export default function CartPage() {
 
             <button
               className={`${styles.checkoutButton} ${styles.summaryCheckoutButton}`}
-              onClick={() => setShowTesterModal(true)}
+              onClick={goToCheckout}
               type="button"
             >
               {t.cart.proceedToCheckout}
@@ -815,7 +851,7 @@ export default function CartPage() {
         <button
           type="button"
           className={styles.mobileCheckoutButton}
-          onClick={() => setShowTesterModal(true)}
+          onClick={goToCheckout}
         >
           {t.cart.proceedToCheckout}
         </button>

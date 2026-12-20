@@ -1,0 +1,126 @@
+/* ── Gift cards (/poklon-bon). Cards reuse the set card styles in testers.module.css ── */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* The card photos are landscape on a white background: a white landscape box, the photo
+   shown whole (set photos fill a grey square, cropped) */
+.gallery {
+  aspect-ratio: 4 / 3;
+  background: #ffffff;
+}
+
+.photo {
+  object-fit: contain !important;
+  padding: 6%;
+}
+
+/* Drawn card shown until the amount's photo is set (lib/giftCards.ts GIFT_CARD_IMAGES) */
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14%;
+}
+
+.placeholderCard {
+  width: 100%;
+  aspect-ratio: 1.586;
+  background: #111111;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8% 9%;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+}
+
+.placeholderBrand {
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.placeholderLabel {
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.placeholderAmount {
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 300;
+  letter-spacing: 1px;
+}
+
+.how {
+  max-width: 720px;
+  margin: 56px auto 0;
+  padding: 28px 32px;
+  background: #FAFAFA;
+  border: 1px solid #F0F0F0;
+}
+
+.howTitle {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #111111;
+  margin-bottom: 14px;
+}
+
+.howList {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #555555;
+}
+
+.howNote {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #888888;
+}
+
+@media (max-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .grid {
+    gap: 14px;
+  }
+
+  /* Two narrow cards side by side: price above a full-width button */
+  .footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .footer button {
+    width: 100% !important;
+    padding: 0 10px !important;
+  }
+
+  .how {
+    margin-top: 40px;
+    padding: 22px 20px;
+  }
+}

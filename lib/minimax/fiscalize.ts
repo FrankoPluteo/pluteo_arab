@@ -4,6 +4,7 @@ import { findOrCreateMinimaxCustomer } from './customer';
 import { getMinimaxItemId } from './item';
 import { buildIssuedInvoicePayload, submitIssuedInvoice, InvoiceLineInput, SHIPPING_ITEM_SKU } from './invoice';
 import { parseExtraItems } from '@/lib/testers';
+import { giftCardTotal } from '@/lib/giftCards';
 
 interface OrderItem {
   product: { id: string; name: string };
@@ -63,14 +64,19 @@ export async function fiscalizeOrder(orderId: string): Promise<void> {
 
   try {
     const items = JSON.parse(order.items as string) as OrderItem[];
+    const extras = parseExtraItems(order.extraItems);
 
     // Item-level discounts are already baked into unitPrice, but promo/affiliate
     // discounts are applied at the order level (as a Stripe coupon), not per line.
     // (order.total - order.shippingCost) is exactly the items subtotal after those
     // order-level discounts too, so scaling each unitPrice by that ratio yields the
     // final price the customer actually paid for that line.
-    const discountedItemsTotal = order.total - order.shippingCost;
-    const scale = order.subtotal > 0 ? discountedItemsTotal / order.subtotal : 1;
+    // Gift cards are never discounted (lib/giftCards.ts), so they are invoiced at their
+    // full amount and the discount is spread over the other lines only.
+    const giftCards = giftCardTotal(extras);
+    const discountedItemsTotal = order.total - order.shippingCost - giftCards;
+    const discountableTotal = order.subtotal - giftCards;
+    const scale = discountableTotal > 0 ? discountedItemsTotal / discountableTotal : 1;
 
     const dbProducts = await prisma.product.findMany({
       where: { id: { in: items.map((item) => item.product.id) } },
@@ -98,11 +104,13 @@ export async function fiscalizeOrder(orderId: string): Promise<void> {
       });
     }
 
-    // Paid testers and sets: one row each, invoiced as their shared Minimax item
-    // (TESTER-5ML, TESTER-SET, DISCOVERY-SET). order.subtotal includes them, so the same
-    // scale spreads order-level discounts over them too.
+    // Paid testers, sets and gift cards: one row each, invoiced as their shared Minimax item
+    // (TESTER-5ML, TESTER-SET, DISCOVERY-SET, POKLON-BON). order.subtotal includes them, so
+    // the same scale spreads order-level discounts over testers and sets too. A free promo
+    // gift (0 €) has nothing to invoice and gets no row.
     const itemIdBySku = new Map<string, number>();
-    for (const extra of parseExtraItems(order.extraItems)) {
+    for (const extra of extras) {
+      if (extra.freeGift || extra.unitPrice <= 0) continue;
       let itemId = itemIdBySku.get(extra.sku);
       if (itemId === undefined) {
         itemId = await getMinimaxItemId(extra.sku);
@@ -111,7 +119,7 @@ export async function fiscalizeOrder(orderId: string): Promise<void> {
       lines.push({
         itemId,
         quantity: extra.quantity,
-        unitPrice: parseFloat((extra.unitPrice * scale).toFixed(2)),
+        unitPrice: parseFloat((extra.unitPrice * (extra.type === 'giftcard' ? 1 : scale)).toFixed(2)),
       });
     }
 

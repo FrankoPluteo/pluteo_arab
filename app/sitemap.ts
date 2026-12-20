@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
-import { absoluteUrl, brandPath, discoverySetsPath, genderPath, productPath, shopPath, testersPath } from '@/lib/urls';
+import { absoluteUrl, brandPath, discoverySetsPath, genderPath, giftCardsPath, productPath, shopPath, testersPath } from '@/lib/urls';
 
 /**
  * lastModified is a real date wherever there is one (a product's updatedAt, or the newest
@@ -34,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(testersLive && liveSets.length > 0
       ? [{ url: absoluteUrl(discoverySetsPath()), lastModified: newest(liveSets.map((x) => x.updatedAt)), changeFrequency: 'weekly' as const, priority: 0.8 }]
       : []),
+    { url: absoluteUrl(giftCardsPath()), changeFrequency: 'monthly', priority: 0.7 },
     { url: absoluteUrl('/find-your-scent'), changeFrequency: 'monthly', priority: 0.7 },
     { url: absoluteUrl('/about'), changeFrequency: 'monthly', priority: 0.6 },
     { url: absoluteUrl('/contact'), changeFrequency: 'monthly', priority: 0.5 },

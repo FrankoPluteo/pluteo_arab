@@ -9,6 +9,7 @@ import { getAnalyticsContext, track } from '@/lib/analytics';
 import styles from '@/styles/checkout.module.css';
 import { RETURNS_PATH, WITHDRAWAL_PATH } from '@/lib/returnPolicy';
 import { calculateShipping, isFreeShippingEligible, ShippingMethod } from '@/lib/shipping';
+import { discountableSubtotal, isGiftCardOnly } from '@/lib/giftCards';
 
 interface SelectedLocker {
   id: string;
@@ -43,10 +44,16 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
   setSelectedLockerRef.current = setSelectedLocker;
 
   const subtotal = getTotalPrice();
-  const affiliateDiscount = parseFloat((subtotal * affiliateDiscountRate).toFixed(2));
+  // Gift cards never count towards codes or free shipping (lib/giftCards.ts).
+  const discountable = discountableSubtotal(subtotal, extras);
+  // Only gift cards: the codes go out by email, so there is no delivery step at all.
+  const giftCardOnly = isGiftCardOnly(items.length, extras);
+  const affiliateDiscount = parseFloat(
+    Math.max(0, Math.min(discountable * affiliateDiscountRate, discountable - promoDiscount)).toFixed(2)
+  );
   const baseShipping = calculateShipping(shippingMethod);
-  const autoFreeShipping = isFreeShippingEligible(subtotal, shippingMethod);
-  const shippingCost = (promoFreeShipping || autoFreeShipping) ? 0 : baseShipping;
+  const autoFreeShipping = isFreeShippingEligible(discountable, shippingMethod);
+  const shippingCost = (giftCardOnly || promoFreeShipping || autoFreeShipping) ? 0 : baseShipping;
   const total = subtotal - promoDiscount - affiliateDiscount + shippingCost;
 
   const [formData, setFormData] = useState({
@@ -163,7 +170,7 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (shippingMethod === 'boxnow') {
+    if (!giftCardOnly && shippingMethod === 'boxnow') {
       if (!selectedLocker) {
         track('checkout_error', { step: 'validation', message: 'locker_missing' });
         setError(t.checkout.selectLockerError);
@@ -185,7 +192,7 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
       item_count: items.reduce((sum, item) => sum + item.quantity, 0) + extras.reduce((sum, e) => sum + e.quantity, 0),
       promo_code: promoCode ?? null,
       affiliate_code: affiliateCode ?? null,
-      shipping_method: shippingMethod,
+      shipping_method: giftCardOnly ? 'email' : shippingMethod,
     };
     track('checkout_started', funnelProps);
 
@@ -200,12 +207,14 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
           items,
           // Testers and sets: only ids, picks and quantities count; the server prices them.
           extras: extras.map((e) =>
-            e.type === 'tester'
+            e.type === 'giftcard'
+              ? { type: 'giftcard', amount: e.amount, quantity: e.quantity }
+              : e.type === 'tester'
               ? { type: 'tester', productId: e.productId, quantity: e.quantity }
               : { type: 'set', setId: e.setId, picks: e.picks.map((p) => p.id), quantity: e.quantity }
           ),
           cartSessionId,
-          tester: selectedTester
+          tester: selectedTester && !giftCardOnly
             ? { product: selectedTester, quantity: 1, isTester: true }
             : null,
           promoCode: promoCode ?? undefined,
@@ -255,10 +264,21 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
     }
   };
 
-  const boxnowHidden = shippingMethod !== 'boxnow';
+  const boxnowHidden = giftCardOnly || shippingMethod !== 'boxnow';
+  // Address fields only for a GLS delivery; a gift-card-only order has none.
+  const showAddress = !giftCardOnly && shippingMethod === 'gls';
+  // The phone is required for a BOX NOW locker; optional otherwise.
+  const phoneRequired = !giftCardOnly && shippingMethod === 'boxnow';
 
   return (
     <form onSubmit={handleSubmit} className={styles.checkoutForm}>
+      {giftCardOnly ? (
+        <>
+          <h2 className={styles.sectionTitle}>{t.giftCards.emailDelivery}</h2>
+          <p className={styles.boxnowHint} style={{ marginBottom: 28 }}>{t.giftCards.emailDeliveryNote}</p>
+        </>
+      ) : (
+      <>
       {/* ── Delivery method selection ── */}
       <h2 className={styles.sectionTitle}>{t.checkout.deliveryMethod}</h2>
 
@@ -305,6 +325,8 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
           <div className={styles.deliveryCardPrice}>€4.99</div>
         </label>
       </div>
+      </>
+      )}
 
       {/*
         ── BoxNow locker picker ──
@@ -348,7 +370,7 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
 
       {/* ── Contact / shipping info ── */}
       <h2 className={styles.sectionTitle}>
-        {shippingMethod === 'gls' ? t.checkout.shippingInfo : t.checkout.contactInfo}
+        {showAddress ? t.checkout.shippingInfo : t.checkout.contactInfo}
       </h2>
 
       {error && <div className={styles.error}>{error}</div>}
@@ -395,7 +417,7 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
       <div className={`${styles.formGroup} ph-no-capture`}>
         <label htmlFor="phone">
           {t.checkout.phone}{' '}
-          {shippingMethod === 'boxnow' ? (
+          {phoneRequired ? (
             '*'
           ) : (
             <span style={{ color: '#999', fontWeight: 400 }}>{t.checkout.phoneOptional}</span>
@@ -407,10 +429,10 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
           name="phone"
           value={formData.phone}
           onChange={handleChange}
-          required={shippingMethod === 'boxnow'}
+          required={phoneRequired}
           placeholder="+385..."
         />
-        {shippingMethod === 'boxnow' && (
+        {phoneRequired && (
           <p style={{ fontSize: '12px', color: '#666', marginTop: '4px' }}>
             {t.checkout.phoneHint}
           </p>
@@ -418,7 +440,7 @@ export default function CheckoutForm({ onShippingMethodChange, onRedirecting }: 
       </div>
 
       {/* Address fields — only for GLS */}
-      {shippingMethod === 'gls' && (
+      {showAddress && (
         <>
           <div className={`${styles.formGroup} ph-no-capture`}>
             <label htmlFor="address">{t.checkout.address} *</label>

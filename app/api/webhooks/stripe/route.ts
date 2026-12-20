@@ -8,6 +8,7 @@ import { addBuyerToKupci } from '@/lib/resendContacts';
 import { recordPurchase } from '@/lib/subscribers';
 import { captureServerEvent } from '@/lib/posthogServer';
 import { parseExtraItems } from '@/lib/testers';
+import { issueGiftCardCodes } from '@/lib/giftCardCodes';
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
 
@@ -210,13 +211,42 @@ export async function POST(request: Request) {
           // same reason as above.
           try {
             if ((order as any).promoCode) {
-              await prisma.promoCode.update({
+              const used = await prisma.promoCode.update({
                 where: { code: (order as any).promoCode },
                 data: { timesUsed: { increment: 1 } },
+                select: { code: true, timesUsed: true, usageLimitTotal: true, discountType: true, discountValue: true },
               });
+              // Two checkouts can both pass validation before either is paid. For a
+              // single-use code (a gift card, a loyalty code) that means it was redeemed twice.
+              if (used.usageLimitTotal !== null && used.timesUsed > used.usageLimitTotal) {
+                await sendInternalAlert(
+                  `[KOD] ${used.code} iskorišten ${used.timesUsed}× (limit ${used.usageLimitTotal})`,
+                  `Kod ${used.code} (${used.discountType} ${used.discountValue}) je iskorišten ${used.timesUsed} puta, a ograničen je na ${used.usageLimitTotal}. Zadnja narudžba: ${order.orderNumber} (${order.customerEmail}, ukupno €${order.total.toFixed(2)}).`
+                );
+              }
             }
           } catch (promoError) {
             console.error(`Promo usage update failed for order ${order.orderNumber}:`, promoError);
+          }
+
+          // Gift cards: one code per card, saved on the order and sent in the email below.
+          // A failure here must not stop the email; the shop is alerted to send codes by hand.
+          let extraItems = parseExtraItems(order.extraItems);
+          if (extraItems.some((line) => line.type === 'giftcard')) {
+            try {
+              extraItems = await issueGiftCardCodes(extraItems, order.paidAt ?? new Date());
+              await prisma.order.update({
+                where: { id: order.id },
+                data: { extraItems: JSON.stringify(extraItems) },
+              });
+            } catch (giftCardError) {
+              console.error(`Gift card codes failed for order ${order.orderNumber}:`, giftCardError);
+              const message = giftCardError instanceof Error ? giftCardError.message : String(giftCardError);
+              await sendInternalAlert(
+                `[POKLON BON] kodovi nisu izrađeni za #${order.orderNumber}`,
+                `Narudžba ${order.orderNumber} (${order.customerEmail}) je plaćena, ali kodovi poklon bona nisu izrađeni: ${message}. Izradi ih ručno i pošalji kupcu.`
+              );
+            }
           }
 
           const deliveryMethod = (order as any).shippingMethod;
@@ -254,8 +284,9 @@ export async function POST(request: Request) {
             customerPhone: order.customerPhone,
             items,
             testerItem,
-            // Paid testers and sets. They hold no stock, so the loop above never touches them.
-            extraItems: parseExtraItems(order.extraItems),
+            // Paid testers, sets and gift cards (with their codes), and any free promo set.
+            // They hold no stock, so the loop above never touches them.
+            extraItems,
             total: order.total,
             subtotal: (order as any).subtotal,
             shippingCost: order.shippingCost,

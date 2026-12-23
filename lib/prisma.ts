@@ -1,3 +1,5 @@
+import { Pool } from '@neondatabase/serverless';
+import { PrismaNeon } from '@prisma/adapter-neon';
 import { PrismaClient } from '@prisma/client';
 import { SHOW_REVIEWS } from '@/lib/reviews';
 
@@ -22,7 +24,42 @@ function databaseUrl(): string | undefined {
   }
 }
 
-export const prisma = globalForPrisma.prisma ?? new PrismaClient({ datasourceUrl: databaseUrl() });
+const CONNECT_TIMEOUT_MS = 15_000;
+
+/**
+ * Prisma talks to Neon through Neon's serverless driver (WebSockets) instead of its own TCP
+ * pool. Each connection is opened when a query needs it and closed after 10 idle seconds, so
+ * no pooled connection is still open when Neon suspends, to fail on the next query with
+ * "Server has closed the connection" (P1017). Interactive transactions work as before.
+ *
+ * Same DATABASE_URL (pooled or direct). DATABASE_DRIVER=tcp switches back to Prisma's own
+ * TCP connection without a code change, as does a runtime without a global WebSocket
+ * (Node < 22).
+ */
+function createPrismaClient(): PrismaClient {
+  const connectionString = process.env.DATABASE_URL;
+  const useNeonDriver =
+    process.env.DATABASE_DRIVER !== 'tcp' && Boolean(connectionString) && typeof WebSocket !== 'undefined';
+
+  if (!useNeonDriver) {
+    return new PrismaClient({ datasourceUrl: databaseUrl() });
+  }
+
+  const pool = new Pool({
+    connectionString,
+    // Prisma's TCP pool had 5 connections per instance; keep the same ceiling on Neon.
+    max: 5,
+    connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
+    idleTimeoutMillis: 10_000,
+  });
+  // A connection dropped while idle in the pool (Neon suspending) must not crash the
+  // process; the pool discards it and the next query opens a new one.
+  pool.on('error', (error) => console.warn('[db] idle connection closed:', error.message));
+
+  return new PrismaClient({ adapter: new PrismaNeon(pool) });
+}
+
+export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
 

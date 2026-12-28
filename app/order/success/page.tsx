@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { CONSENT_COOKIE_NAME, decodeConsent } from "@/lib/consentCookie";
 import { isCheckoutSessionPaid } from "@/lib/stripe";
 import OrderSuccessClient, { type PurchaseData } from "./OrderSuccessClient";
+
+export const metadata: Metadata = {
+  title: "Potvrda narudžbe",
+  robots: { index: false, follow: true },
+};
 
 interface StoredItem {
   product: { id: string };

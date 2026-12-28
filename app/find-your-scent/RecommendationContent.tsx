@@ -12,6 +12,7 @@ import { productPath } from '@/lib/urls';
 
 interface ResultProduct {
   id: string;
+  slug: string;
   name: string;
   brand: { name: string };
   price: number;

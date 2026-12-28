@@ -17,6 +17,7 @@ const SEARCH_SETTLED_MS = 3000;
 
 interface SearchProduct {
   id: string;
+  slug: string;
   name: string;
   price: number;
   discountAmount: number;
@@ -138,8 +139,8 @@ export default function NavSearch({ inverted }: { inverted: boolean }) {
     };
   }, [open, closeDropdown]);
 
-  function goToProduct(id: string) {
-    router.push(productPath({ id }));
+  function goToProduct(product: SearchProduct) {
+    router.push(productPath(product));
     clearQuery();
     closeDropdown();
   }
@@ -162,7 +163,7 @@ export default function NavSearch({ inverted }: { inverted: boolean }) {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (activeIndex >= 0 && results[activeIndex]) {
-        goToProduct(results[activeIndex].id);
+        goToProduct(results[activeIndex]);
       } else {
         goToAllResults();
       }

@@ -2,6 +2,7 @@ import type { CardProduct } from '@/types';
 
 type CardSource = {
   id: string;
+  slug: string;
   name: string;
   size: number;
   price: number;
@@ -22,6 +23,7 @@ type CardSource = {
 export function toCardProduct(product: CardSource): CardProduct {
   return {
     id: product.id,
+    slug: product.slug,
     name: product.name,
     size: product.size,
     price: product.price,

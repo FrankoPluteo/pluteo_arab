@@ -1,7 +1,8 @@
 /**
  * The one place that builds storefront URLs for the shop, brands, categories and products.
  * Pages, cards, breadcrumbs, JSON-LD and the sitemap all go through these, so the planned
- * move to keyword URLs (SEO-AUDIT.md, phase B) only has to change this file (plus redirects).
+ * move of brands and categories to keyword URLs (SEO-AUDIT.md, phase B) only has to change
+ * this file (plus redirects).
  */
 
 import type { SeasonSlug } from '@/lib/seasons';
@@ -15,9 +16,13 @@ export function shopPath(): string {
   return '/products';
 }
 
-/** Listing of one brand's perfumes. */
+/**
+ * Listing of one brand's perfumes. A space is written "+", as URLSearchParams does in every
+ * canonical and filter link, so every link and canonical names the same address. "%20" also
+ * opens the listing (Next.js reads both the same, so it can't redirect) with the "+" canonical.
+ */
 export function brandPath(brandName: string): string {
-  return `/products?brand=${encodeURIComponent(brandName)}`;
+  return listingPagePath({ brand: brandName }, 1);
 }
 
 /** Listing of men's or women's perfumes (unisex ones are listed under both). */
@@ -45,9 +50,9 @@ export function giftCardsPath(): string {
   return '/poklon-bon';
 }
 
-/** One product's page. */
-export function productPath(product: { id: string }): string {
-  return `/products/${product.id}`;
+/** One product's page. The old /products/<id> addresses redirect here (next.config.ts). */
+export function productPath(product: { slug: string }): string {
+  return `/products/${product.slug}`;
 }
 
 /** Page N of a listing; page 1 is the listing itself, without a page parameter. */

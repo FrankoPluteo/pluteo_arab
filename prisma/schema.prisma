@@ -23,6 +23,8 @@ model Brand {
 
 model Product {
   id                String            @id @default(cuid())
+  // The product's address, /products/<slug>. Set once at creation (lib/slug.ts), never changed.
+  slug              String            @unique
   name              String
   brandId           String
   brand             Brand             @relation(fields: [brandId], references: [id], onDelete: Cascade)

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/lib/languageContext';
+import { brandPath } from '@/lib/urls';
 import styles from '@/styles/brandtrack.module.css';
 
 export interface TrackBrand {
@@ -92,7 +93,7 @@ export default function BrandLogoTrack({ brands }: { brands: TrackBrand[] }) {
               data-center={brand.name.toLowerCase() === CENTER_BRAND ? '' : undefined}
             >
               <Link
-                href={`/products?brand=${encodeURIComponent(brand.name)}`}
+                href={brandPath(brand.name)}
                 className={styles.link}
                 draggable={false}
               >

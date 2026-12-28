@@ -7,6 +7,7 @@ type CatalogProduct = Awaited<ReturnType<typeof getCatalog>>['products'][number]
 function toResult(product: CatalogProduct) {
   return {
     id: product.id,
+    slug: product.slug,
     name: product.name,
     price: product.price,
     discountAmount: product.discountAmount,

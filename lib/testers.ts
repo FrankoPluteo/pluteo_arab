@@ -40,7 +40,7 @@ export interface PublicTesterSet {
   price: number;
   slotCount: number;
   /** Fixed sets only: what is inside. Empty for mystery and choice sets. */
-  contents: TesterPick[];
+  contents: (TesterPick & { slug: string })[];
 }
 
 /** A perfume as a tester, enough to show it and pick it. */
@@ -53,6 +53,8 @@ export interface TesterPick {
 
 /** A perfume that offers a tester, for pickers and tester cards. */
 export interface TesterOption extends TesterPick {
+  /** Address of the perfume's page (lib/urls.ts productPath). */
+  slug: string;
   price: number;
   gender: string;
 }

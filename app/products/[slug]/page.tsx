@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { cache } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import type { Season } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { SHOW_REVIEWS } from '@/lib/reviews';
@@ -26,7 +26,7 @@ import Footer from '@/components/Footer';
 import ProductDetailClient from '@/components/ProductDetailClient';
 
 interface ProductPageProps {
-  params: Promise<{ id: string }>;
+  params: Promise<{ slug: string }>;
 }
 
 // Product pages are rendered on the first visit and then served from cache, refreshed at
@@ -41,16 +41,21 @@ export async function generateStaticParams() {
 }
 
 // Shared by generateMetadata and the page, so one render reads the product once.
-const getProduct = cache(async (id: string) => {
-  return prisma.product.findUnique({
-    where: { id },
-    include: { brand: true },
-  });
+// An id in place of the slug moves permanently to the slug. The ids that were public addresses
+// before slugs (lib/legacyProductIds.json) are already redirected in next.config.ts, query
+// string included; this covers any other. There is deliberately no loading.tsx here: it would
+// send the 200 status before the product is looked up, and a missing one could not be a 404.
+const getProduct = cache(async (param: string) => {
+  const product = await prisma.product.findUnique({ where: { slug: param }, include: { brand: true } });
+  if (product) return product;
+  const byId = await prisma.product.findUnique({ where: { id: param }, select: { slug: true } });
+  if (byId) permanentRedirect(productPath(byId));
+  return null;
 });
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
-  const { id } = await params;
-  const product = await getProduct(id);
+  const { slug } = await params;
+  const product = await getProduct(slug);
 
   if (!product) {
     // The 404 page carries Next.js's own "noindex".
@@ -84,8 +89,8 @@ function shippingOption(rate: number, label: string) {
 }
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
-  const { id } = await params;
-  const product = await getProduct(id);
+  const { slug } = await params;
+  const product = await getProduct(slug);
 
   if (!product) {
     notFound();

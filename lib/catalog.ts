@@ -28,7 +28,7 @@ const readCatalog = unstable_cache(
         brandNames: brands.map((brand) => brand.name),
       };
     }, 'catalog'),
-  ['catalog-v4'],
+  ['catalog-v5'],
   { revalidate: CATALOG_REVALIDATE_SECONDS, tags: [CATALOG_TAG] }
 );
 

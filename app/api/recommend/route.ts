@@ -28,6 +28,7 @@ interface Recommendation {
 
 type ProductRow = {
   id: string;
+  slug: string;
   name: string;
   price: number;
   discountAmount: number;
@@ -153,6 +154,7 @@ async function callClaude(
       return {
         product: {
           id: product.id,
+          slug: product.slug,
           name: product.name,
           brand: { name: product.brand.name },
           price: product.price,
@@ -208,6 +210,7 @@ export async function POST(request: Request) {
       const products = await prisma.product.findMany({
         select: {
           id: true,
+          slug: true,
           name: true,
           price: true,
           discountAmount: true,
@@ -252,6 +255,7 @@ export async function POST(request: Request) {
     const allProducts = await prisma.product.findMany({
       select: {
         id: true,
+        slug: true,
         name: true,
         price: true,
         discountAmount: true,

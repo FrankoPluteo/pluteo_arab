@@ -11,7 +11,6 @@ import {
   type ExtraOrderLine,
   type PublicTesterSet,
   type TesterOption,
-  type TesterPick,
   type TesterSetKind,
   type TesterSetPage,
 } from '@/lib/testers';
@@ -58,16 +57,13 @@ export async function getTesterOptions(settings?: TesterSettingsData): Promise<T
     .filter((p) => isTesterOffered(p.id, s))
     .map((p) => ({
       id: p.id,
+      slug: p.slug,
       name: p.name,
       brandName: p.brand.name,
       image: p.images[0] ?? null,
       price: testerPrice(p),
       gender: p.gender,
     }));
-}
-
-function toPick(p: { id: string; name: string; brandName: string; image: string | null }): TesterPick {
-  return { id: p.id, name: p.name, brandName: p.brandName, image: p.image };
 }
 
 /** Active sets of one page, in admin order, with a fixed set's contents filled in. */
@@ -97,7 +93,7 @@ export async function getPublicSets(page: TesterSetPage): Promise<PublicTesterSe
       set.kind === 'fixed'
         ? set.productIds.flatMap((id) => {
             const p = byId.get(id);
-            return p ? [toPick({ id: p.id, name: p.name, brandName: p.brand.name, image: p.images[0] ?? null })] : [];
+            return p ? [{ id: p.id, slug: p.slug, name: p.name, brandName: p.brand.name, image: p.images[0] ?? null }] : [];
           })
         : [],
   }));
@@ -107,7 +103,7 @@ export async function getPublicSets(page: TesterSetPage): Promise<PublicTesterSe
 export function revalidateTesterPages() {
   revalidatePath('/testeri');
   revalidatePath('/setovi');
-  revalidatePath('/products/[id]', 'page');
+  revalidatePath('/products/[slug]', 'page');
 }
 
 // ─── Checkout ────────────────────────────────────────────────────────────────

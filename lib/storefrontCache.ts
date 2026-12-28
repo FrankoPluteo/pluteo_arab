@@ -28,7 +28,7 @@ export function revalidateStorefront() {
   revalidateTag(CATALOG_TAG, { expire: 0 });
   revalidatePath('/');
   revalidatePath('/products');
-  revalidatePath('/products/[id]', 'page');
+  revalidatePath('/products/[slug]', 'page');
   revalidatePath('/poklon/[recipient]', 'page');
   revalidatePath('/testeri');
   revalidatePath('/setovi');

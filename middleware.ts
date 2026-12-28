@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import legacyProductIds from '@/lib/legacyProductIds.json';
 
 async function verifyToken(token: string, password: string): Promise<boolean> {
   try {
@@ -41,8 +42,44 @@ async function verifyToken(token: string, password: string): Promise<boolean> {
   }
 }
 
+const KNOWN_SLUGS = new Set<string>(Object.values(legacyProductIds));
+
+/**
+ * /products/<something> that isn't one of the slugs known at build time: a product added
+ * since, a product id, or nothing of ours. An id moves permanently to the slug, query string
+ * kept. An unknown one gets the 404 page here, because notFound() inside the product page sends
+ * the 404 status with an empty body that only JavaScript fills in. If the lookup fails, the
+ * product page decides, as it does for every address let through.
+ */
+async function resolveProductAddress(request: NextRequest, param: string): Promise<NextResponse> {
+  if (KNOWN_SLUGS.has(param)) return NextResponse.next();
+  let slug: string | null;
+  try {
+    const lookup = new URL('/api/products/resolve', request.url);
+    lookup.searchParams.set('param', param);
+    const res = await fetch(lookup, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return NextResponse.next();
+    ({ slug } = (await res.json()) as { slug: string | null });
+  } catch {
+    return NextResponse.next();
+  }
+  if (slug === param) return NextResponse.next();
+  const url = new URL(request.url);
+  if (slug) {
+    url.pathname = `/products/${slug}`;
+    return NextResponse.redirect(url, 301);
+  }
+  // No route has this path, so Next.js answers with app/not-found.tsx, complete and with a 404.
+  url.pathname = '/404/proizvod';
+  url.search = '';
+  return NextResponse.rewrite(url);
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  const product = pathname.match(/^\/products\/([^/]+)\/?$/);
+  if (product) return resolveProductAddress(request, product[1]);
 
   // Skip the login page and login API
   if (pathname === '/admin/login' || pathname === '/api/admin/login') {
@@ -72,5 +109,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/api/admin/:path*'],
+  matcher: ['/admin/:path*', '/api/admin/:path*', '/products/:slug'],
 };

@@ -1,5 +1,6 @@
 // prisma/seed.ts
 import { PrismaClient } from "@prisma/client";
+import { pickProductSlug } from "../lib/slug";
 
 const prisma = new PrismaClient();
 
@@ -441,7 +442,10 @@ async function main() {
         },
       });
     } else {
-      await prisma.product.create({ data: p });
+      const brand = await prisma.brand.findUniqueOrThrow({ where: { id: p.brandId } });
+      const taken = new Set((await prisma.product.findMany({ select: { slug: true } })).map((row) => row.slug));
+      const slug = pickProductSlug({ ...p, brandName: brand.name }, (s) => taken.has(s));
+      await prisma.product.create({ data: { ...p, slug } });
     }
   }
 

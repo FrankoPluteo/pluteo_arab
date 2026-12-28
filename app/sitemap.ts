@@ -10,7 +10,7 @@ import { absoluteUrl, brandPath, discoverySetsPath, genderPath, giftCardsPath, p
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [products, liveSets, testerSettings] = await Promise.all([
     prisma.product.findMany({
-      select: { id: true, updatedAt: true, brand: { select: { name: true } } },
+      select: { slug: true, updatedAt: true, brand: { select: { name: true } } },
     }),
     // The sets page is listed only once it shows a set, so an empty page is never indexed.
     prisma.testerSet.findMany({ where: { isActive: true, page: 'discovery' }, select: { updatedAt: true } }),

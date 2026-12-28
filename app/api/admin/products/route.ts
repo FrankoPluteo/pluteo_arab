@@ -1,6 +1,14 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { revalidateStorefront } from '@/lib/storefrontCache';
+import { pickProductSlug } from '@/lib/slug';
+
+/** A free slug for a new product. Every slug is read: there are a few dozen. */
+async function newProductSlug(product: Parameters<typeof pickProductSlug>[0]): Promise<string> {
+  const rows = await prisma.product.findMany({ select: { slug: true } });
+  const taken = new Set(rows.map((row) => row.slug));
+  return pickProductSlug(product, (slug) => taken.has(slug));
+}
 
 export async function POST(request: Request) {
   try {
@@ -48,9 +56,12 @@ export async function POST(request: Request) {
     // New products go to the top of the shop order (lib/productOrder.ts).
     const { _min } = await prisma.product.aggregate({ _min: { sortOrder: true } });
 
+    const slug = await newProductSlug({ name, brandName: brand.name, concentration, size });
+
     // Create product
     const product = await prisma.product.create({
       data: {
+        slug,
         sortOrder: (_min.sortOrder ?? 1) - 1,
         name,
         brandId: brand.id,

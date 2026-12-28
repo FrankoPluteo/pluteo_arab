@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import legacyProductIds from "./lib/legacyProductIds.json";
 
 const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
@@ -41,6 +42,15 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Product addresses from before slugs, /products/<id>: indexed by Google and linked from
+      // sent emails and ads. Redirected here, not by the page, so the query string (utm_*,
+      // promo) is carried over and the database isn't read. The list is final: products added
+      // since then never had an id address. scripts/backfill-product-slugs.ts wrote it.
+      ...Object.entries(legacyProductIds).map(([id, slug]) => ({
+        source: `/products/${id}`,
+        destination: `/products/${slug}`,
+        statusCode: 301 as const,
+      })),
       {
         source: '/preporuka',
         destination: '/find-your-scent',

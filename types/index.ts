@@ -1,5 +1,7 @@
 export interface Product {
   id: string;
+  /** The product's address, /products/<slug> (lib/slug.ts). */
+  slug: string;
   name: string;
   brandId: string;
   brand: Brand;
@@ -54,7 +56,7 @@ export interface Brand {
  */
 export type CardProduct = Pick<
   Product,
-  'id' | 'name' | 'size' | 'price' | 'images' | 'concentration' | 'discountAmount' | 'stock' | 'reviewCount' | 'averageRating'
+  'id' | 'slug' | 'name' | 'size' | 'price' | 'images' | 'concentration' | 'discountAmount' | 'stock' | 'reviewCount' | 'averageRating'
 > & {
   brand: Pick<Brand, 'name' | 'logoUrl'>;
 };

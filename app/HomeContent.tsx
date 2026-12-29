@@ -5,6 +5,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import type { CardProduct } from '@/types';
 import ProductCard from '@/components/ProductCard';
+import SetProductCard from '@/components/SetProductCard';
+import type { PublicTesterSet } from '@/lib/testers';
 import Footer from '@/components/Footer';
 import BrandLogoTrack, { TrackBrand } from '@/components/BrandLogoTrack';
 import { useLanguage } from '@/lib/languageContext';
@@ -19,11 +21,20 @@ import signatureBg from '../public/signaturebg.png';
 interface HomeContentProps {
   featuredProducts: CardProduct[];
   bestSellers: CardProduct[];
+  /** Discovery sets shown at the end of each row (lib/setPlacements.ts). */
+  featuredSets: PublicTesterSet[];
+  bestSellerSets: PublicTesterSet[];
   /** Brands with a logo, for the swipeable logo track. */
   logoBrands: TrackBrand[];
 }
 
-export default function HomeContent({ featuredProducts, bestSellers, logoBrands }: HomeContentProps) {
+export default function HomeContent({
+  featuredProducts,
+  bestSellers,
+  featuredSets,
+  bestSellerSets,
+  logoBrands,
+}: HomeContentProps) {
   const { t } = useLanguage();
 
   useEffect(() => {
@@ -139,7 +150,7 @@ export default function HomeContent({ featuredProducts, bestSellers, logoBrands 
       <BrandLogoTrack brands={logoBrands} />
 
       {/* ── Best sellers ─────────────────────────────────── */}
-      {bestSellers.length > 0 && (
+      {bestSellers.length + bestSellerSets.length > 0 && (
         <section className={styles.section} data-fade>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionLabel}>{t.home.bestSellers}</h2>
@@ -149,12 +160,20 @@ export default function HomeContent({ featuredProducts, bestSellers, logoBrands 
             {bestSellers.map((product, index) => (
               <ProductCard key={product.id} product={product} list="homepage-bestsellers" position={index} />
             ))}
+            {bestSellerSets.map((set, index) => (
+              <SetProductCard
+                key={set.id}
+                set={set}
+                list="homepage-bestsellers"
+                position={bestSellers.length + index}
+              />
+            ))}
           </div>
         </section>
       )}
 
       {/* ── Featured products ────────────────────────────── */}
-      {featuredProducts.length > 0 && (
+      {featuredProducts.length + featuredSets.length > 0 && (
         <section className={styles.section} data-fade>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionLabel}>{t.home.featuredTitle}</h2>
@@ -163,6 +182,14 @@ export default function HomeContent({ featuredProducts, bestSellers, logoBrands 
           <div className={styles.productsGrid}>
             {featuredProducts.map((product, index) => (
               <ProductCard key={product.id} product={product} list="homepage-featured" position={index} />
+            ))}
+            {featuredSets.map((set, index) => (
+              <SetProductCard
+                key={set.id}
+                set={set}
+                list="homepage-featured"
+                position={featuredProducts.length + index}
+              />
             ))}
           </div>
         </section>

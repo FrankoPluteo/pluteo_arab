@@ -62,21 +62,22 @@
 .heroCta {
   display: inline-block;
   padding: 17px 56px;
-  /* Red of the gift ribbon, so the main CTA stands out on the photo */
-  background: #c62828;
-  border: 1px solid #c62828;
-  color: #ffffff;
+  /* Gold of the gift ribbon and the logo, so the main CTA stands out on the photo.
+     Dark text: white on this gold is too faint to read. */
+  background: linear-gradient(135deg, #b8955a 0%, #dcc28a 50%, #b8955a 100%);
+  border: 1px solid #b8955a;
+  color: #241a0e;
+  font-weight: 500;
   text-decoration: none;
   font-size: 12px;
-  font-weight: 400;
   letter-spacing: 3px;
   text-transform: uppercase;
   transition: background-color 250ms ease, color 250ms ease, border-color 250ms ease;
 }
 
 .heroCta:hover {
-  background: #9e1b1b;
-  border-color: #9e1b1b;
+  background: linear-gradient(135deg, #9c7a3c 0%, #c9a96e 50%, #9c7a3c 100%);
+  border-color: #9c7a3c;
 }
 
 /* ── Hero gift panel (top of the right half) ───────────── */
@@ -114,7 +115,7 @@
 .giftStripH {
   position: absolute;
   /* Satin sheen, darker at the edges */
-  --satin: #9e1b1b 0%, #d63a32 35%, #e8564c 50%, #d63a32 65%, #9e1b1b 100%;
+  --satin: #9c7a3c 0%, #c9a96e 35%, #ecd396 50%, #c9a96e 65%, #9c7a3c 100%;
 }
 
 .giftStripV {
@@ -138,7 +139,7 @@
 .giftStripH::after {
   content: '';
   position: absolute;
-  border: 0 solid rgba(122, 16, 16, 0.6);
+  border: 0 solid rgba(110, 82, 34, 0.6);
 }
 
 .giftStripV::after {

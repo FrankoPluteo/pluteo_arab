@@ -19,6 +19,9 @@ export const STOREFRONT_REVALIDATE_SECONDS = 900;
 /** The unstable_cache tag of the whole product catalog (lib/catalog.ts). */
 export const CATALOG_TAG = 'catalog';
 
+/** The unstable_cache tag of the discovery sets shown in shop lists (lib/testerData.ts getShopSets). */
+export const TESTER_SETS_TAG = 'tester-sets';
+
 /**
  * Drops every cached copy of what the shop shows about products: the catalog cache and the
  * pages that render products, prices, stock or brand logos. The next visit to each reads
@@ -26,10 +29,13 @@ export const CATALOG_TAG = 'catalog';
  */
 export function revalidateStorefront() {
   revalidateTag(CATALOG_TAG, { expire: 0 });
+  // A fixed set lists its perfumes by name, so a product edit can change a set too.
+  revalidateTag(TESTER_SETS_TAG, { expire: 0 });
   revalidatePath('/');
   revalidatePath('/products');
   revalidatePath('/products/[slug]', 'page');
   revalidatePath('/poklon/[recipient]', 'page');
   revalidatePath('/testeri');
   revalidatePath('/setovi');
+  revalidatePath('/setovi/[slug]', 'page');
 }

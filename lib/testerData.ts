@@ -1,6 +1,7 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getCatalog } from '@/lib/catalog';
+import { STOREFRONT_REVALIDATE_SECONDS, TESTER_SETS_TAG } from '@/lib/storefrontCache';
 import {
   DISCOVERY_SET_MINIMAX_SKU,
   MAX_EXTRA_QUANTITY,
@@ -99,11 +100,45 @@ export async function getPublicSets(page: TesterSetPage): Promise<PublicTesterSe
   }));
 }
 
+/**
+ * The active discovery sets and the testers' live switch, cached like the catalog (15
+ * minutes, dropped at once by an admin edit), because /products is rendered per request
+ * and shows the sets after the perfumes.
+ */
+const readDiscoverySets = unstable_cache(
+  async () => {
+    const [sets, settings] = await Promise.all([getPublicSets('discovery'), getTesterSettings()]);
+    return { sets, isLive: settings.isLive };
+  },
+  ['discovery-sets-v1'],
+  { revalidate: STOREFRONT_REVALIDATE_SECONDS, tags: [TESTER_SETS_TAG] }
+);
+
+/** Active discovery sets and whether they can be bought yet (set pages). */
+export async function getDiscoverySets(): Promise<{ sets: PublicTesterSet[]; isLive: boolean }> {
+  return readDiscoverySets();
+}
+
+/**
+ * Discovery sets for shop lists (/products, home rows, gift pages): none while testers are
+ * "coming soon", so those lists never show a card that can't be bought.
+ */
+export async function getShopSets(): Promise<PublicTesterSet[]> {
+  const { sets, isLive } = await readDiscoverySets();
+  return isLive ? sets : [];
+}
+
 /** Tester pages, set pages and product pages show tester data: refresh them after an admin edit. */
 export function revalidateTesterPages() {
+  revalidateTag(TESTER_SETS_TAG, { expire: 0 });
   revalidatePath('/testeri');
   revalidatePath('/setovi');
+  revalidatePath('/setovi/[slug]', 'page');
   revalidatePath('/products/[slug]', 'page');
+  // Discovery sets are also cards in these lists (lib/setPlacements.ts).
+  revalidatePath('/');
+  revalidatePath('/products');
+  revalidatePath('/poklon/[recipient]', 'page');
 }
 
 // ─── Checkout ────────────────────────────────────────────────────────────────

@@ -3,6 +3,8 @@ import { prisma, withReviewAggregates } from '@/lib/prisma';
 import { SHOP_ORDER } from '@/lib/productOrder';
 import { pageMetadata } from '@/lib/seo';
 import { toCardProduct } from '@/lib/cardProduct';
+import { getShopSets } from '@/lib/testerData';
+import { setsFor } from '@/lib/setPlacements';
 import HomeContent from './HomeContent';
 
 // 15 minutes, as in lib/storefrontCache.ts (a literal: Next reads it at build time). Admin
@@ -48,7 +50,7 @@ function HomeJsonLd() {
 }
 
 export default async function HomePage() {
-  const [rawFeatured, rawBestSellers, logoBrands] = await Promise.all([
+  const [rawFeatured, rawBestSellers, logoBrands, shopSets] = await Promise.all([
     // Every product ticked in admin, in the shop order set in /admin/products/order.
     prisma.product.findMany({
       where: { isFeatured: true },
@@ -66,6 +68,8 @@ export default async function HomePage() {
       select: { id: true, name: true, logoUrl: true },
       orderBy: [{ products: { _count: 'desc' } }, { name: 'asc' }],
     }),
+    // Discovery sets placed in the two rows (lib/setPlacements.ts), shown after the perfumes.
+    getShopSets(),
   ]);
 
   // In stock first: a sold-out perfume shouldn't lead the row.
@@ -84,6 +88,8 @@ export default async function HomePage() {
       <HomeContent
         featuredProducts={featuredProducts.map(toCardProduct)}
         bestSellers={bestSellers.map(toCardProduct)}
+        featuredSets={setsFor(shopSets, 'featured')}
+        bestSellerSets={setsFor(shopSets, 'bestSellers')}
         logoBrands={logoBrands.map((b) => ({ id: b.id, name: b.name, logoUrl: b.logoUrl! }))}
       />
     </>

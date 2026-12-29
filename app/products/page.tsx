@@ -9,7 +9,8 @@ import { matchesListingFilters } from '@/lib/listingFilter';
 import { listingText } from '@/lib/listingText';
 import { pageMetadata } from '@/lib/seo';
 import { toCardProduct } from '@/lib/cardProduct';
-import ProductsContent from './ProductsContent';
+import { getShopSets } from '@/lib/testerData';
+import ProductsContent, { type ListingItem } from './ProductsContent';
 
 const ITEMS_PER_PAGE = 12;
 
@@ -92,7 +93,7 @@ function resolveFilters(
  */
 async function loadListing(params: ListingParams) {
   // One cached read of the whole catalog (lib/catalog.ts); filters run in memory.
-  const { products: catalog, brandNames } = await getCatalog();
+  const [{ products: catalog, brandNames }, shopSets] = await Promise.all([getCatalog(), getShopSets()]);
 
   // Only brands with perfumes in the shop have a listing.
   const stocked = new Set(catalog.map((p) => p.brand.name));
@@ -112,8 +113,12 @@ async function loadListing(params: ListingParams) {
     sortProducts(filtered, params.sortBy);
   }
 
+  // Discovery sets come after every perfume, on the plain listing only: they have no brand,
+  // gender, season or notes to filter by. A sort reorders the perfumes; the sets stay last.
+  const sets = !brand && !gender && !hasNarrowingFilter(params) ? shopSets : [];
+
   const currentPage = Math.max(1, parseInt(params.page || '1') || 1);
-  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil((filtered.length + sets.length) / ITEMS_PER_PAGE);
   // Page 1 always exists (it says when nothing matches); later pages only while they have products.
   if (currentPage > 1 && currentPage > totalPages) notFound();
 
@@ -121,7 +126,7 @@ async function loadListing(params: ListingParams) {
   // women's scents: nothing there for a searcher.
   const canonicalEmpty = !catalog.some((p) => matchesListingFilters(p, { brand, gender }));
 
-  return { catalog, brands, brand, gender, search, filtered, currentPage, totalPages, canonicalEmpty };
+  return { catalog, brands, brand, gender, search, filtered, sets, currentPage, totalPages, canonicalEmpty };
 }
 
 /**
@@ -140,6 +145,11 @@ const NON_CANONICAL_FILTERS = [
   'sortBy',
   'search',
 ] as const;
+
+/** A search or a filter that narrows the perfumes (sorting doesn't) is in use. */
+function hasNarrowingFilter(params: ListingParams): boolean {
+  return Object.keys(activeNonCanonicalFilters(params)).some((key) => key !== 'sortBy');
+}
 
 /** The non-canonical filters actually in use, in a fixed order ('brand-order' is the default sort). */
 function activeNonCanonicalFilters(params: ListingParams): Record<string, string> {
@@ -229,7 +239,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     console.error('Error loading products:', error);
     return <LoadError />;
   }
-  const { catalog, brands, brand, gender, search, filtered, currentPage, totalPages } = listing;
+  const { catalog, brands, brand, gender, search, filtered, sets, currentPage, totalPages } = listing;
 
   const allProfiles = new Set<string>();
   const allConcentrations = new Set<string>();
@@ -247,9 +257,15 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   };
 
   const skip = (currentPage - 1) * ITEMS_PER_PAGE;
-  const totalProducts = filtered.length;
-  // Search, filters and sorting ran on the full products above; the cards get only what they show.
-  const products = filtered.slice(skip, skip + ITEMS_PER_PAGE).map(toCardProduct);
+  const totalProducts = filtered.length + sets.length;
+  // Search, filters and sorting ran on the full products above; the cards get only what they
+  // show. The discovery sets follow the last perfume, so they fill the last page(s).
+  const items: ListingItem[] = [
+    ...filtered.map((product) => ({ type: 'product' as const, product })),
+    ...sets.map((set) => ({ type: 'set' as const, set })),
+  ]
+    .slice(skip, skip + ITEMS_PER_PAGE)
+    .map((item) => (item.type === 'product' ? { type: 'product', product: toCardProduct(item.product) } : item));
   // Nothing found: show bestsellers rather than an empty page
   const suggestions = search && totalProducts === 0 ? searchSuggestions(catalog, 4).map(toCardProduct) : [];
 
@@ -293,7 +309,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
       />
       <ProductsContent
         heading={heading}
-        products={products}
+        items={items}
         totalProducts={totalProducts}
         currentPage={currentPage}
         totalPages={totalPages}

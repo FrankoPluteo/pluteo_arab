@@ -269,3 +269,12 @@
     transition: none;
   }
 }
+
+/* A discovery set's "choose" button is a link to its page (components/SetBuyButton.tsx) */
+a.addToCartBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}

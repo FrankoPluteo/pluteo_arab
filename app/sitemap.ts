@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
-import { absoluteUrl, brandPath, discoverySetsPath, genderPath, giftCardsPath, productPath, shopPath, testersPath } from '@/lib/urls';
+import { absoluteUrl, brandPath, discoverySetsPath, genderPath, giftCardsPath, productPath, setPath, shopPath, testersPath } from '@/lib/urls';
 
 /**
  * lastModified is a real date wherever there is one (a product's updatedAt, or the newest
@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       select: { slug: true, updatedAt: true, brand: { select: { name: true } } },
     }),
     // The sets page is listed only once it shows a set, so an empty page is never indexed.
-    prisma.testerSet.findMany({ where: { isActive: true, page: 'discovery' }, select: { updatedAt: true } }),
+    prisma.testerSet.findMany({ where: { isActive: true, page: 'discovery' }, select: { slug: true, updatedAt: true } }),
     prisma.testerSettings.findUnique({ where: { id: 'default' }, select: { isLive: true } }),
   ]);
   // Both pages stay out of the sitemap while testers are "coming soon".
@@ -69,5 +69,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticPages, ...brandPages, ...genderPages, ...productPages];
+  // Each discovery set's own page, once sets can be bought.
+  const setPages: MetadataRoute.Sitemap = testersLive
+    ? liveSets.map((set) => ({
+        url: absoluteUrl(setPath(set)),
+        lastModified: set.updatedAt,
+        changeFrequency: 'weekly',
+        priority: 0.7,
+      }))
+    : [];
+
+  return [...staticPages, ...brandPages, ...genderPages, ...productPages, ...setPages];
 }

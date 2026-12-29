@@ -72,6 +72,10 @@ export const translations = {
       mysteryNote: 'Five 5 ml testers chosen by us. What is inside stays a surprise.',
       noSets: 'Discovery sets are coming soon.',
       setUnavailable: 'This set is not available right now.',
+      // Sets as product cards and on their own page (/setovi/<slug>)
+      discoverySet: 'Discovery set',
+      setContents: (count: number) => `${count} × 5 ml testers`,
+      choiceNote: (count: number) => `Choose any ${count} perfumes from the shop: each one comes as a 5 ml tester.`,
     },
 
     footer: {
@@ -702,6 +706,10 @@ export const translations = {
       mysteryNote: 'Pet testera od 5 ml koje biramo mi. Sadržaj ostaje iznenađenje.',
       noSets: 'Discovery setovi stižu uskoro.',
       setUnavailable: 'Ovaj set trenutno nije dostupan.',
+      // Setovi kao kartice proizvoda i na svojoj stranici (/setovi/<slug>)
+      discoverySet: 'Discovery set',
+      setContents: (count: number) => `${count} × 5 ml testera`,
+      choiceNote: (count: number) => `Odaberi bilo kojih ${count} parfema iz ponude: svaki dobivaš kao tester od 5 ml.`,
     },
 
     footer: {

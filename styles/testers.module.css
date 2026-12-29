@@ -340,6 +340,17 @@
   color: #111111;
 }
 
+/* The name links to the set's own page (/setovi/<slug>) */
+.setNameLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.setNameLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .setDescription {
   font-size: 13px;
   line-height: 1.7;

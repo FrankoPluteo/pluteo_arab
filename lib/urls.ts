@@ -45,6 +45,11 @@ export function discoverySetsPath(): string {
   return '/setovi';
 }
 
+/** One discovery set's own page. */
+export function setPath(set: { slug: string }): string {
+  return `/setovi/${encodeURIComponent(set.slug)}`;
+}
+
 /** The gift cards page. */
 export function giftCardsPath(): string {
   return '/poklon-bon';

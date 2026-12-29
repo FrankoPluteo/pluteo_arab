@@ -5,6 +5,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { CardProduct } from '@/types';
 import ProductCard from '@/components/ProductCard';
+import SetProductCard from '@/components/SetProductCard';
+import type { PublicTesterSet } from '@/lib/testers';
 import Pagination from '@/components/Pagination';
 import ProductFilters from '@/components/ProductFilters';
 import SearchBar from '@/components/SearchBar';
@@ -25,10 +27,15 @@ interface FilterOptions {
   fragranceProfiles: string[];
 }
 
+/** One card of the listing: a perfume, or a discovery set (after all the perfumes). */
+export type ListingItem = { type: 'product'; product: CardProduct } | { type: 'set'; set: PublicTesterSet };
+
 interface ProductsContentProps {
   /** The H1, from lib/listingText.ts (the same function as the tab title). */
   heading: string;
-  products: CardProduct[];
+  /** This page's cards. */
+  items: ListingItem[];
+  /** Cards on all pages together, sets included. */
   totalProducts: number;
   currentPage: number;
   totalPages: number;
@@ -42,7 +49,7 @@ interface ProductsContentProps {
 
 export default function ProductsContent({
   heading,
-  products,
+  items,
   totalProducts,
   currentPage,
   totalPages,
@@ -114,22 +121,33 @@ export default function ProductsContent({
         <p className={styles.searchInfo}>{t.products.searchInfo(search)}</p>
       )}
 
-      {products.length > 0 ? (
+      {items.length > 0 ? (
         <>
           <div className={styles.productsGrid}>
-            {products.map((product, index) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                list={list}
-                position={skip + index}
-                // First row (3 across on desktop, 2 on phones) holds the largest paint; only
-                // the first card's image gets high priority.
-                eager={index < 3}
-                priority={index === 0}
-                sizes={PRODUCTS_GRID_SIZES}
-              />
-            ))}
+            {items.map((item, index) =>
+              item.type === 'product' ? (
+                <ProductCard
+                  key={item.product.id}
+                  product={item.product}
+                  list={list}
+                  position={skip + index}
+                  // First row (3 across on desktop, 2 on phones) holds the largest paint; only
+                  // the first card's image gets high priority.
+                  eager={index < 3}
+                  priority={index === 0}
+                  sizes={PRODUCTS_GRID_SIZES}
+                />
+              ) : (
+                <SetProductCard
+                  key={item.set.id}
+                  set={item.set}
+                  list={list}
+                  position={skip + index}
+                  eager={index < 3}
+                  sizes={PRODUCTS_GRID_SIZES}
+                />
+              )
+            )}
           </div>
 
           {totalPages > 1 && (

@@ -4,6 +4,8 @@ import { SHOP_ORDER } from '@/lib/productOrder';
 import { pageMetadata } from '@/lib/seo';
 import { toCardProduct } from '@/lib/cardProduct';
 import { absoluteUrl } from '@/lib/urls';
+import { getShopSets } from '@/lib/testerData';
+import { setsFor } from '@/lib/setPlacements';
 import PoklonContent from './PoklonContent';
 
 // 15 minutes, as in lib/storefrontCache.ts (a literal: Next reads it at build time). Admin
@@ -15,6 +17,7 @@ const RECIPIENTS = {
   'za-nju': {
     recipient: 'her',
     flag: 'isGiftWomen',
+    setPlacement: 'giftWomen',
     heading: 'Poklon za nju',
     title: 'Poklon za nju - arapski parfemi',
     description:
@@ -23,6 +26,7 @@ const RECIPIENTS = {
   'za-njega': {
     recipient: 'him',
     flag: 'isGiftMen',
+    setPlacement: 'giftMen',
     heading: 'Poklon za njega',
     title: 'Poklon za njega - arapski parfemi',
     description:
@@ -56,11 +60,15 @@ export default async function PoklonPage({
   const { recipient } = await params;
   const page = RECIPIENTS[recipient as Slug];
 
-  const raw = await prisma.product.findMany({
-    where: page.flag === 'isGiftWomen' ? { isGiftWomen: true } : { isGiftMen: true },
-    include: { brand: true },
-    orderBy: SHOP_ORDER,
-  });
+  const [raw, shopSets] = await Promise.all([
+    prisma.product.findMany({
+      where: page.flag === 'isGiftWomen' ? { isGiftWomen: true } : { isGiftMen: true },
+      include: { brand: true },
+      orderBy: SHOP_ORDER,
+    }),
+    // Discovery sets placed on this page (lib/setPlacements.ts).
+    getShopSets(),
+  ]);
 
   // Sold-out gifts stay listed, but after everything that can be bought today.
   const products = (await withReviewAggregates(raw)).sort(
@@ -83,7 +91,11 @@ export default async function PoklonPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <PoklonContent recipient={page.recipient} products={products.map(toCardProduct)} />
+      <PoklonContent
+        recipient={page.recipient}
+        products={products.map(toCardProduct)}
+        sets={setsFor(shopSets, page.setPlacement)}
+      />
     </>
   );
 }
